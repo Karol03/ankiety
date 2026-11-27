@@ -28,12 +28,19 @@ class ParticipantListResponse(BaseModel):
     refreshed_at: str
 
 
+class ProfileScript(BaseModel):
+    content: str
+    updated_at: str
+
+
 class ProfileResponseItem(BaseModel):
+    response_id: str
     question_id: str
     question_revision: int
     prompt: str
     response: Any
     submitted_at: str
+    script: ProfileScript | None = None
 
 
 class ParticipantProfileResponse(BaseModel):

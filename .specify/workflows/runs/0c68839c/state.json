@@ -4,12 +4,26 @@
   "installed_workflow_id": "batch-features",
   "installed_registry_root": null,
   "status": "running",
-  "current_step_index": 0,
+  "current_step_index": 1,
   "current_step_id": "git-commit",
-  "step_results": {},
+  "step_results": {
+    "feature-1-registration-toggle": {
+      "type": "workflow",
+      "integration": null,
+      "model": null,
+      "options": {},
+      "input": {},
+      "output": {
+        "workflow": "feature-converge",
+        "status": "completed"
+      },
+      "status": "completed",
+      "error": null
+    }
+  },
   "workflow_dir": "C:\\Users\\karol\\OneDrive\\Desktop\\appka-ankieta\\pers-ankieta\\.specify\\workflows\\batch-features",
   "created_at": "2026-11-27T14:46:39.401009+00:00",
-  "updated_at": "2026-11-27T14:55:51.694618+00:00",
+  "updated_at": "2026-11-27T15:03:43.390992+00:00",
   "error": null,
   "inputs": {},
   "execution": {
@@ -18,8 +32,8 @@
       "source": "- id: feature-1-registration-toggle\n  type: workflow\n  workflow: feature-converge\n  input:\n    spec: The admin can enable or disable registration via the panel.\n    tech_plan: 'The admin panel includes a button that allows for enabling or disabling\n      user registration. The admin can also specify a duration for which new account\n      registration should remain open (e.g., 2 hours), after which it will automatically\n      close again. When registration is disabled, users receive the following message:\n      \"We don''t want you here. Get out of here.\"\n\n      '\n- id: feature-2-python-response-script\n  type: workflow\n  workflow: feature-converge\n  input:\n    spec: An admin can add a short Python script to a given response.\n    tech_plan: 'When any user submits their response that has a script attached to\n      it, the script is executed, with the response passed as a parameter.\n\n      '\n- id: feature-3-numeric-field-units\n  type: workflow\n  workflow: feature-converge\n  input:\n    spec: A numeric field can have a variable unit and range.\n    tech_plan: \"For a numeric field, the user can define the field range <min,max>.\\\n      \\ Specifying units in brackets after a comma\\u2014for example, [seconds, minutes]\\u2014\\\n      allows the user to change the unit. This option should not be explicitly highlighted\\\n      \\ in the user interface; the unit is displayed as plain text\\u2014without a\\\n      \\ border or a distinct color\\u2014with only a drop-down indicator visible.\\n\"\n- id: feature-4-registration-validation\n  type: workflow\n  workflow: feature-converge\n  input:\n    spec: During registration, the required fields are name, email, and password.\n      Logging in is done using your email and password.\n    tech_plan: \"The user provides a name, a username, and a password. The name consists\\\n      \\ of a sequence of letters and is validated using the Python names-dataset library.\\\n      \\ If the name already exists, the user cannot create an account; a message stating\\\n      \\ \\\"This name already exists\\\" is displayed. The password is checked using python\\\n      \\ zxcvbn library. If the score is 0\\u20131, the message \\\"The provided password\\\n      \\ is already in use\\\" appears, and user can't set it.\\n\"\n- id: feature-5-polish-translation\n  type: workflow\n  workflow: feature-converge\n  input:\n    spec: Complete translation of the visible part of the interface into Polish\n    tech_plan: 'All forms and data visible on the website must be in Polish.\n\n      '\n",
       "nodes": [
         {
-          "phase": "children",
-          "active": true,
+          "phase": "done",
+          "active": false,
           "binding": {
             "workflow": "feature-converge",
             "definition": "schema_version: '1.0'\nworkflow:\n  id: feature-converge\n  name: Feature Converge Loop\n  version: 1.0.0\n  description: \"Cykl specify -> plan -> tasks, p\\u0119tla implement -> converge oraz\\\n    \\ commit na Windows\"\n  integration: copilot\ninputs:\n  spec:\n    type: string\n    required: true\n  tech_plan:\n    type: string\n    required: true\nsteps:\n- id: specify\n  command: speckit.specify\n  input:\n    args: '{{ inputs.spec }}'\n- id: plan\n  command: speckit.plan\n  input:\n    args: '{{ inputs.tech_plan }}'\n- id: tasks\n  command: speckit.tasks\n- id: convergence-loop\n  type: do-while\n  max_iterations: 10\n  condition: '{{ steps.check-tasks.output.stdout == ''PENDING'' }}'\n  steps:\n  - id: implement\n    command: speckit.implement\n  - id: converge\n    command: speckit.converge\n  - id: check-tasks\n    type: shell\n    run: 'python -c \"import glob, os; files = glob.glob(''specs/*/tasks.md''); latest\n      = max(files, key=os.path.getmtime) if files else ''''; content = open(latest,\n      encoding=''utf-8'').read() if latest else ''''; print(''PENDING'' if ''- [ ]''\n      in content else ''CONVERGED'', end='''')\"\n\n      '\n- id: git-commit\n  type: shell\n  run: 'python -c \"import glob, os, subprocess; dirs = glob.glob(''specs/*/''); latest\n    = os.path.basename(os.path.normpath(max(dirs, key=os.path.getmtime))) if dirs\n    else ''spec''; subprocess.run([''git'', ''add'', ''-A''], check=True); res = subprocess.run([''git'',\n    ''diff'', ''--cached'', ''--quiet'']); subprocess.run([''git'', ''commit'', ''-m'',\n    f''feat({latest}): implement and converge feature'']) if res.returncode != 0 else\n    print(''No changes'')\"\n\n    '\n",
@@ -406,15 +420,439 @@
                   "error": null
                 },
                 {
+                  "phase": "done",
+                  "active": false,
+                  "result": {
+                    "type": "shell",
+                    "integration": "copilot",
+                    "model": null,
+                    "options": {},
+                    "input": {},
+                    "output": {
+                      "exit_code": 0,
+                      "stdout": "[master 064d56d] feat(007-registration-toggle): implement and converge feature\n 51 files changed, 2000 insertions(+), 66 deletions(-)\n create mode 100644 .specify/.workflow-install.lock\n create mode 100644 .specify/workflows/.cache/workflow-catalog-4beae448930d024d-meta.json\n create mode 100644 .specify/workflows/.cache/workflow-catalog-4beae448930d024d.json\n create mode 100644 .specify/workflows/.cache/workflow-catalog-d232380ded3e35d7-meta.json\n create mode 100644 .specify/workflows/.cache/workflow-catalog-d232380ded3e35d7.json\n rename .specify/workflows/{batch-feature => batch-features}/workflow.yml (74%)\n create mode 100644 .specify/workflows/runs/0c68839c/inputs.json\n create mode 100644 .specify/workflows/runs/0c68839c/log.jsonl\n create mode 100644 .specify/workflows/runs/0c68839c/state.json\n create mode 100644 .specify/workflows/runs/0c68839c/workflow.yml\n create mode 100644 .specify/workflows/runs/31bdc777/inputs.json\n create mode 100644 .specify/workflows/runs/31bdc777/log.jsonl\n create mode 100644 .specify/workflows/runs/31bdc777/state.json\n create mode 100644 .specify/workflows/runs/31bdc777/workflow.yml\n create mode 100644 .specify/workflows/runs/6296b9bf/inputs.json\n create mode 100644 .specify/workflows/runs/6296b9bf/log.jsonl\n create mode 100644 .specify/workflows/runs/6296b9bf/state.json\n create mode 100644 .specify/workflows/runs/6296b9bf/workflow.yml\n create mode 100644 backend/app/schemas/registration.py\n create mode 100644 backend/app/services/registration_service.py\n create mode 100644 backend/tests/unit/test_registration_service.py\n create mode 100644 frontend/src/components/admin/RegistrationControl.tsx\n create mode 100644 specs/007-registration-toggle/checklists/requirements.md\n create mode 100644 specs/007-registration-toggle/contracts/api.md\n create mode 100644 specs/007-registration-toggle/data-model.md\n create mode 100644 specs/007-registration-toggle/plan.md\n create mode 100644 specs/007-registration-toggle/quickstart.md\n create mode 100644 specs/007-registration-toggle/research.md\n create mode 100644 specs/007-registration-toggle/spec.md\n create mode 100644 specs/007-registration-toggle/tasks.md\n",
+                      "stderr": ""
+                    },
+                    "status": "completed",
+                    "error": null
+                  },
+                  "outcome": "completed",
+                  "error": null
+                }
+              ]
+            }
+          ],
+          "result": {
+            "type": "workflow",
+            "integration": null,
+            "model": null,
+            "options": {},
+            "input": {},
+            "output": {
+              "workflow": "feature-converge",
+              "status": "completed"
+            },
+            "status": "completed",
+            "error": null
+          },
+          "outcome": "completed",
+          "error": null
+        },
+        {
+          "phase": "children",
+          "active": true,
+          "binding": {
+            "workflow": "feature-converge",
+            "definition": "schema_version: '1.0'\nworkflow:\n  id: feature-converge\n  name: Feature Converge Loop\n  version: 1.0.0\n  description: \"Cykl specify -> plan -> tasks, p\\u0119tla implement -> converge oraz\\\n    \\ commit na Windows\"\n  integration: copilot\ninputs:\n  spec:\n    type: string\n    required: true\n  tech_plan:\n    type: string\n    required: true\nsteps:\n- id: specify\n  command: speckit.specify\n  input:\n    args: '{{ inputs.spec }}'\n- id: plan\n  command: speckit.plan\n  input:\n    args: '{{ inputs.tech_plan }}'\n- id: tasks\n  command: speckit.tasks\n- id: convergence-loop\n  type: do-while\n  max_iterations: 10\n  condition: '{{ steps.check-tasks.output.stdout == ''PENDING'' }}'\n  steps:\n  - id: implement\n    command: speckit.implement\n  - id: converge\n    command: speckit.converge\n  - id: check-tasks\n    type: shell\n    run: 'python -c \"import glob, os; files = glob.glob(''specs/*/tasks.md''); latest\n      = max(files, key=os.path.getmtime) if files else ''''; content = open(latest,\n      encoding=''utf-8'').read() if latest else ''''; print(''PENDING'' if ''- [ ]''\n      in content else ''CONVERGED'', end='''')\"\n\n      '\n- id: git-commit\n  type: shell\n  run: 'python -c \"import glob, os, subprocess; dirs = glob.glob(''specs/*/''); latest\n    = os.path.basename(os.path.normpath(max(dirs, key=os.path.getmtime))) if dirs\n    else ''spec''; subprocess.run([''git'', ''add'', ''-A''], check=True); res = subprocess.run([''git'',\n    ''diff'', ''--cached'', ''--quiet'']); subprocess.run([''git'', ''commit'', ''-m'',\n    f''feat({latest}): implement and converge feature'']) if res.returncode != 0 else\n    print(''No changes'')\"\n\n    '\n",
+            "inputs": {
+              "spec": "An admin can add a short Python script to a given response.",
+              "tech_plan": "When any user submits their response that has a script attached to it, the script is executed, with the response passed as a parameter.\n"
+            },
+            "workflow_dir": "C:\\Users\\karol\\OneDrive\\Desktop\\appka-ankieta\\pers-ankieta\\.specify\\workflows\\feature-converge"
+          },
+          "children": [
+            {
+              "nodes": [
+                {
+                  "phase": "done",
+                  "active": false,
+                  "result": {
+                    "type": "command",
+                    "integration": "copilot",
+                    "model": null,
+                    "options": {},
+                    "input": {
+                      "args": "An admin can add a short Python script to a given response."
+                    },
+                    "output": {
+                      "command": "speckit.specify",
+                      "integration": "copilot",
+                      "model": null,
+                      "options": {},
+                      "input": {
+                        "args": "An admin can add a short Python script to a given response."
+                      },
+                      "integration_args": [],
+                      "integration_options": {},
+                      "exit_code": 0,
+                      "stdout": "",
+                      "stderr": "",
+                      "dispatched": true
+                    },
+                    "status": "completed",
+                    "error": null,
+                    "integration_args": [],
+                    "integration_options": {}
+                  },
+                  "outcome": "completed",
+                  "error": null
+                },
+                {
+                  "phase": "done",
+                  "active": false,
+                  "result": {
+                    "type": "command",
+                    "integration": "copilot",
+                    "model": null,
+                    "options": {},
+                    "input": {
+                      "args": "When any user submits their response that has a script attached to it, the script is executed, with the response passed as a parameter.\n"
+                    },
+                    "output": {
+                      "command": "speckit.plan",
+                      "integration": "copilot",
+                      "model": null,
+                      "options": {},
+                      "input": {
+                        "args": "When any user submits their response that has a script attached to it, the script is executed, with the response passed as a parameter.\n"
+                      },
+                      "integration_args": [],
+                      "integration_options": {},
+                      "exit_code": 0,
+                      "stdout": "",
+                      "stderr": "",
+                      "dispatched": true
+                    },
+                    "status": "completed",
+                    "error": null,
+                    "integration_args": [],
+                    "integration_options": {}
+                  },
+                  "outcome": "completed",
+                  "error": null
+                },
+                {
+                  "phase": "done",
+                  "active": false,
+                  "result": {
+                    "type": "command",
+                    "integration": "copilot",
+                    "model": null,
+                    "options": {},
+                    "input": {},
+                    "output": {
+                      "command": "speckit.tasks",
+                      "integration": "copilot",
+                      "model": null,
+                      "options": {},
+                      "input": {},
+                      "integration_args": [],
+                      "integration_options": {},
+                      "exit_code": 0,
+                      "stdout": "",
+                      "stderr": "",
+                      "dispatched": true
+                    },
+                    "status": "completed",
+                    "error": null,
+                    "integration_args": [],
+                    "integration_options": {}
+                  },
+                  "outcome": "completed",
+                  "error": null
+                },
+                {
+                  "phase": "done",
+                  "active": false,
+                  "result": {
+                    "type": "do-while",
+                    "integration": "copilot",
+                    "model": null,
+                    "options": {},
+                    "input": {},
+                    "output": {
+                      "condition": "{{ steps.check-tasks.output.stdout == 'PENDING' }}",
+                      "max_iterations": 10,
+                      "loop_type": "do-while"
+                    },
+                    "status": "completed",
+                    "error": null
+                  },
+                  "children": [
+                    {
+                      "source": "- id: implement\n  command: speckit.implement\n- id: converge\n  command: speckit.converge\n- id: check-tasks\n  type: shell\n  run: 'python -c \"import glob, os; files = glob.glob(''specs/*/tasks.md''); latest\n    = max(files, key=os.path.getmtime) if files else ''''; content = open(latest,\n    encoding=''utf-8'').read() if latest else ''''; print(''PENDING'' if ''- [ ]''\n    in content else ''CONVERGED'', end='''')\"\n\n    '\n",
+                      "nodes": [
+                        {
+                          "phase": "done",
+                          "active": false,
+                          "result": {
+                            "type": "command",
+                            "integration": "copilot",
+                            "model": null,
+                            "options": {},
+                            "input": {},
+                            "output": {
+                              "command": "speckit.implement",
+                              "integration": "copilot",
+                              "model": null,
+                              "options": {},
+                              "input": {},
+                              "integration_args": [],
+                              "integration_options": {},
+                              "exit_code": 0,
+                              "stdout": "",
+                              "stderr": "",
+                              "dispatched": true
+                            },
+                            "status": "completed",
+                            "error": null,
+                            "integration_args": [],
+                            "integration_options": {}
+                          },
+                          "outcome": "completed",
+                          "error": null
+                        },
+                        {
+                          "phase": "done",
+                          "active": false,
+                          "result": {
+                            "type": "command",
+                            "integration": "copilot",
+                            "model": null,
+                            "options": {},
+                            "input": {},
+                            "output": {
+                              "command": "speckit.converge",
+                              "integration": "copilot",
+                              "model": null,
+                              "options": {},
+                              "input": {},
+                              "integration_args": [],
+                              "integration_options": {},
+                              "exit_code": 0,
+                              "stdout": "",
+                              "stderr": "",
+                              "dispatched": true
+                            },
+                            "status": "completed",
+                            "error": null,
+                            "integration_args": [],
+                            "integration_options": {}
+                          },
+                          "outcome": "completed",
+                          "error": null
+                        },
+                        {
+                          "phase": "done",
+                          "active": false,
+                          "result": {
+                            "type": "shell",
+                            "integration": "copilot",
+                            "model": null,
+                            "options": {},
+                            "input": {},
+                            "output": {
+                              "exit_code": 0,
+                              "stdout": "PENDING",
+                              "stderr": ""
+                            },
+                            "status": "completed",
+                            "error": null
+                          },
+                          "outcome": "completed",
+                          "error": null
+                        }
+                      ]
+                    },
+                    {
+                      "nodes": [
+                        {
+                          "phase": "done",
+                          "active": false,
+                          "result": {
+                            "type": "command",
+                            "integration": "copilot",
+                            "model": null,
+                            "options": {},
+                            "input": {},
+                            "output": {
+                              "command": "speckit.implement",
+                              "integration": "copilot",
+                              "model": null,
+                              "options": {},
+                              "input": {},
+                              "integration_args": [],
+                              "integration_options": {},
+                              "exit_code": 0,
+                              "stdout": "",
+                              "stderr": "",
+                              "dispatched": true
+                            },
+                            "status": "completed",
+                            "error": null,
+                            "integration_args": [],
+                            "integration_options": {}
+                          },
+                          "outcome": "completed",
+                          "error": null
+                        },
+                        {
+                          "phase": "done",
+                          "active": false,
+                          "result": {
+                            "type": "command",
+                            "integration": "copilot",
+                            "model": null,
+                            "options": {},
+                            "input": {},
+                            "output": {
+                              "command": "speckit.converge",
+                              "integration": "copilot",
+                              "model": null,
+                              "options": {},
+                              "input": {},
+                              "integration_args": [],
+                              "integration_options": {},
+                              "exit_code": 0,
+                              "stdout": "",
+                              "stderr": "",
+                              "dispatched": true
+                            },
+                            "status": "completed",
+                            "error": null,
+                            "integration_args": [],
+                            "integration_options": {}
+                          },
+                          "outcome": "completed",
+                          "error": null
+                        },
+                        {
+                          "phase": "done",
+                          "active": false,
+                          "result": {
+                            "type": "shell",
+                            "integration": "copilot",
+                            "model": null,
+                            "options": {},
+                            "input": {},
+                            "output": {
+                              "exit_code": 0,
+                              "stdout": "PENDING",
+                              "stderr": ""
+                            },
+                            "status": "completed",
+                            "error": null
+                          },
+                          "outcome": "completed",
+                          "error": null
+                        }
+                      ]
+                    },
+                    {
+                      "nodes": [
+                        {
+                          "phase": "done",
+                          "active": false,
+                          "result": {
+                            "type": "command",
+                            "integration": "copilot",
+                            "model": null,
+                            "options": {},
+                            "input": {},
+                            "output": {
+                              "command": "speckit.implement",
+                              "integration": "copilot",
+                              "model": null,
+                              "options": {},
+                              "input": {},
+                              "integration_args": [],
+                              "integration_options": {},
+                              "exit_code": 0,
+                              "stdout": "",
+                              "stderr": "",
+                              "dispatched": true
+                            },
+                            "status": "completed",
+                            "error": null,
+                            "integration_args": [],
+                            "integration_options": {}
+                          },
+                          "outcome": "completed",
+                          "error": null
+                        },
+                        {
+                          "phase": "done",
+                          "active": false,
+                          "result": {
+                            "type": "command",
+                            "integration": "copilot",
+                            "model": null,
+                            "options": {},
+                            "input": {},
+                            "output": {
+                              "command": "speckit.converge",
+                              "integration": "copilot",
+                              "model": null,
+                              "options": {},
+                              "input": {},
+                              "integration_args": [],
+                              "integration_options": {},
+                              "exit_code": 0,
+                              "stdout": "",
+                              "stderr": "",
+                              "dispatched": true
+                            },
+                            "status": "completed",
+                            "error": null,
+                            "integration_args": [],
+                            "integration_options": {}
+                          },
+                          "outcome": "completed",
+                          "error": null
+                        },
+                        {
+                          "phase": "done",
+                          "active": false,
+                          "result": {
+                            "type": "shell",
+                            "integration": "copilot",
+                            "model": null,
+                            "options": {},
+                            "input": {},
+                            "output": {
+                              "exit_code": 0,
+                              "stdout": "CONVERGED",
+                              "stderr": ""
+                            },
+                            "status": "completed",
+                            "error": null
+                          },
+                          "outcome": "completed",
+                          "error": null
+                        }
+                      ]
+                    }
+                  ],
+                  "outcome": "completed",
+                  "error": null
+                },
+                {
                   "phase": "ready",
                   "active": true
                 }
               ]
             }
           ]
-        },
-        {
-          "phase": "ready"
         },
         {
           "phase": "ready"

@@ -1,3 +1,5 @@
+from typing import Any
+
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from app.api.dependencies import current_session, require_admin, require_csrf
@@ -9,7 +11,7 @@ from app.schemas.participants import (
     ParticipantRemovalResponse,
 )
 from app.schemas.registration import AdminRegistrationResponse, RegistrationUpdateRequest
-from app.services import registration_service
+from app.schemas.response_scripts import ResponseScriptIn, ResponseScriptOut, ResponseScriptRemoved
 from app.schemas.statistics import (
     PresentationResponse,
     StatisticsConfigurationRequest,
@@ -17,6 +19,7 @@ from app.schemas.statistics import (
     StatisticsSnapshotResponse,
 )
 from app.schemas.survey import AdminPageResponse
+from app.services import registration_service, response_script_service
 from app.services.admin_service import create_question, list_pages, list_questions, update_question
 from app.services.participant_service import (
     ParticipantDataUnavailableError,
@@ -62,6 +65,30 @@ def remove_participant_route(participant_id: str, session: dict = Depends(curren
     try:
         return remove_participant(participant_id)
     except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.put("/responses/{response_id}/script", response_model=ResponseScriptOut)
+def save_response_script(
+    response_id: str, data: ResponseScriptIn, session: dict[str, Any] = Depends(current_session)
+) -> dict[str, Any]:
+    require_admin(session)
+    require_csrf(session)
+    try:
+        return response_script_service.save_script(response_id, data.content)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.delete("/responses/{response_id}/script", response_model=ResponseScriptRemoved)
+def remove_response_script(
+    response_id: str, session: dict[str, Any] = Depends(current_session)
+) -> dict[str, Any]:
+    require_admin(session)
+    require_csrf(session)
+    try:
+        return response_script_service.remove_script(response_id)
+    except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 

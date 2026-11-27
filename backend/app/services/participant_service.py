@@ -86,11 +86,17 @@ def get_profile(participant_id: str) -> dict[str, Any]:
             continue
         responses.append(
             ProfileResponse(
+                response_id=row["response_id"],
                 question_id=row["question_id"],
                 question_revision=row["question_revision"],
                 prompt=row["prompt_snapshot"],
                 response=value,
                 submitted_at=row["submitted_at"],
+                script=(
+                    {"content": row["script_content"], "updated_at": row["script_updated_at"]}
+                    if row["script_content"] is not None
+                    else None
+                ),
             )
         )
     return ParticipantProfile(

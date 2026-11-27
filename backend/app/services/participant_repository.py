@@ -59,10 +59,12 @@ def profile(participant_id: str) -> tuple[sqlite3.Row | None, list[sqlite3.Row]]
         if not account or account["disabled_at"] is not None:
             return account, []
         responses = db.execute(
-            """SELECT rs.question_id, rs.question_revision,
-                      rs.prompt_snapshot, rs.response_value, ps.submitted_at
+            """SELECT rs.id AS response_id, rs.question_id, rs.question_revision,
+                      rs.prompt_snapshot, rs.response_value, ps.submitted_at,
+                      sc.content AS script_content, sc.updated_at AS script_updated_at
                FROM response_snapshots rs
                JOIN page_submissions ps ON ps.id = rs.submission_id
+               LEFT JOIN response_scripts sc ON sc.response_id = rs.id
                WHERE ps.participant_id = ?
                ORDER BY ps.submitted_at, rs.question_id""",
             (participant_id,),
@@ -87,6 +89,15 @@ def remove(participant_id: str) -> tuple[str, str, int]:
                WHERE ps.participant_id = ?""",
             (participant_id,),
         ).fetchone()["count"]
+        db.execute(
+            """DELETE FROM response_scripts
+               WHERE response_id IN (
+                 SELECT rs.id FROM response_snapshots rs
+                 JOIN page_submissions ps ON ps.id = rs.submission_id
+                 WHERE ps.participant_id = ?
+               )""",
+            (participant_id,),
+        )
         db.execute(
             """DELETE FROM response_snapshots
                WHERE submission_id IN (

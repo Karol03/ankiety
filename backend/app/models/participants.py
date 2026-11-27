@@ -29,11 +29,13 @@ class Participant:
 
 @dataclass(frozen=True)
 class ProfileResponse:
+    response_id: str
     question_id: str
     question_revision: int
     prompt: str
     response: Any
     submitted_at: str
+    script: dict[str, str] | None = None
 
 
 @dataclass(frozen=True)

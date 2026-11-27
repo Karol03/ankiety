@@ -100,16 +100,22 @@ export type ParticipantList = {
   refreshed_at: string;
 };
 
+export type ResponseScript = { content: string; updated_at: string };
+export type ResponseScriptSaved = { response_id: string; content: string; updated_at: string };
+export type ResponseScriptRemoved = { response_id: string; removed: true };
+
 export type ParticipantProfile = {
   id: string;
   identifier: string;
   status: "active" | "removed";
   responses: Array<{
+    response_id: string;
     question_id: string;
     question_revision: number;
     prompt: string;
     response: unknown;
     submitted_at: string;
+    script: ResponseScript | null;
   }>;
 };
 
