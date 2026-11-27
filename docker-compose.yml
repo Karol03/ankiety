@@ -1,7 +1,5 @@
 services:
   app:
-    env_file:
-      - deployment/.env
     build:
       context: .
       dockerfile: Dockerfile
@@ -32,8 +30,6 @@ services:
       retries: 3
 
   cloudflared:
-    env_file:
-      - deployment/.env
     image: cloudflare/cloudflared:2025.11.1
     restart: unless-stopped
     profiles:

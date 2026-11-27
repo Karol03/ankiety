@@ -4,43 +4,33 @@ set -Eeuo pipefail
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-WITH_TUNNEL=false
-if [[ "${1:-}" == "--with-tunnel" ]]; then
-  WITH_TUNNEL=true
-elif [[ $# -gt 0 ]]; then
-  echo "Usage: $0 [--with-tunnel]" >&2
+if [[ $# -gt 0 ]]; then
+  echo "This script takes no arguments." >&2
   exit 2
 fi
 
 command -v docker >/dev/null || { echo "Docker is required." >&2; exit 1; }
 docker compose version >/dev/null || { echo "Docker Compose v2 is required." >&2; exit 1; }
 
-if [[ ! -f deployment/.env ]]; then
-  cp deployment/.env.example deployment/.env
-  echo "Created deployment/.env from deployment/.env.example."
-  if [[ "$WITH_TUNNEL" == true ]]; then
-    echo "Set CLOUDFLARE_TUNNEL_TOKEN in deployment/.env and run this script again." >&2
-    exit 1
-  fi
-fi
-
-compose() {
-  docker compose --env-file deployment/.env "$@"
+ENV_FILE="${HOME}/.env"
+[[ -f "$ENV_FILE" ]] || {
+  echo "Missing ${ENV_FILE}. Copy .env.example there and set its values." >&2
+  exit 1
 }
 
-if [[ "$WITH_TUNNEL" == true ]]; then
-  set -a
-  # shellcheck disable=SC1091
-  source deployment/.env
-  set +a
-  [[ -n "${CLOUDFLARE_TUNNEL_TOKEN:-}" ]] || {
-    echo "CLOUDFLARE_TUNNEL_TOKEN is required for --with-tunnel." >&2
-    exit 1
-  }
-  COMPOSE_ARGS=(--profile tunnel)
-else
-  COMPOSE_ARGS=()
-fi
+compose() {
+  docker compose --env-file "$ENV_FILE" "$@"
+}
+
+set -a
+# shellcheck disable=SC1091
+source "$ENV_FILE"
+set +a
+[[ -n "${CLOUDFLARE_TUNNEL_TOKEN:-}" ]] || {
+  echo "CLOUDFLARE_TUNNEL_TOKEN is required in ${ENV_FILE}." >&2
+  exit 1
+}
+COMPOSE_ARGS=(--profile tunnel)
 
 compose "${COMPOSE_ARGS[@]}" build --pull
 compose "${COMPOSE_ARGS[@]}" up -d
