@@ -23,18 +23,29 @@ export default function App() {
   useEffect(() => {
     ensureAuthCsrf().then(() => me()).then((state) => { setAccount(state.account); setNext(state.next); }).catch(() => undefined);
   }, []);
-  useEffect(() => {
-    getRegistrationStatus().then((status) => setClosedMessage(status.open ? null : status.message)).catch(() => undefined);
-  }, []);
   async function signIn(identifier: string, password: string) {
     const state = await login(identifier, password); setAccount(state.account); setNext(state.next);
   }
   async function signUp(name: string, identifier: string, password: string) {
     await register(name, identifier, password); await signIn(identifier, password);
   }
+  async function openRegistration() {
+    // Check on click so an admin opening or closing registration is never stale.
+    const status = await getRegistrationStatus().catch(() => null);
+    if (status && !status.open) {
+      setClosedMessage(status.message);
+      return;
+    }
+    setClosedMessage(null);
+    setRegistering(true);
+  }
+  function backToSignIn() {
+    setClosedMessage(null);
+    setRegistering(false);
+  }
   async function signOut() { await logout(); setAccount(null); setNext(null); }
   const panelRoute = isPanelRoute(window.location.pathname);
-  const authenticationFlow = registering ? <RegisterPage onRegister={signUp} onBack={() => setRegistering(false)} closedMessage={closedMessage} onClosed={setClosedMessage} /> : <LoginPage onLogin={signIn} onRegister={() => setRegistering(true)} registrationClosedMessage={closedMessage} />;
+  const authenticationFlow = registering ? <RegisterPage onRegister={signUp} onBack={backToSignIn} closedMessage={closedMessage} onClosed={setClosedMessage} /> : <LoginPage onLogin={signIn} onRegister={openRegistration} registrationClosedMessage={closedMessage} />;
   if (!account) return panelRoute ? authenticationFlow : <MobileOnlyGuard>{authenticationFlow}</MobileOnlyGuard>;
   return <AppShell account={account} onLogout={signOut}>
     {account.role === "administrator" ? (

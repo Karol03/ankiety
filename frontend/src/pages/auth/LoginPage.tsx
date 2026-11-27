@@ -42,9 +42,8 @@ export default function LoginPage({
         <button className="button button-primary" type="submit">{pl.auth.signIn}</button>
       </form>
       {error && <p className="message error" role="alert">{error}</p>}
-      {registrationClosedMessage
-        ? <p className="message error" data-testid="registration-closed">{registrationClosedMessage}</p>
-        : <button className="button button-link" onClick={onRegister}>{pl.auth.createAccount}</button>}
+      <button className="button button-link" onClick={onRegister}>{pl.auth.createAccount}</button>
+      {registrationClosedMessage && <p className="message error" role="alert" data-testid="registration-closed">{registrationClosedMessage}</p>}
     </main>
   );
 }
