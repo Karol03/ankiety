@@ -1113,3 +1113,181 @@ textarea.control {
 .profile-response-header .eyebrow {
   margin: 0;
 }
+
+/* Admin: registration */
+
+.registration-card {
+  display: grid;
+  gap: 24px;
+}
+
+.registration-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.registration-header h2 {
+  margin: 4px 0 0;
+  color: var(--forest);
+}
+
+.registration-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid var(--stone);
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--charcoal);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.registration-status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.registration-status.is-open {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.registration-status.is-open .registration-status-dot {
+  background: var(--success);
+}
+
+.registration-status.is-scheduled {
+  border-color: var(--brass);
+  color: var(--brass-text);
+}
+
+.registration-status.is-scheduled .registration-status-dot {
+  background: var(--brass);
+}
+
+.registration-modes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.registration-modes legend {
+  margin-bottom: 10px;
+}
+
+.registration-mode {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 14px 16px;
+  border: 1px solid var(--stone);
+  background: rgba(255, 255, 255, 0.4);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.registration-mode:hover {
+  border-color: var(--brass);
+}
+
+.registration-mode.is-selected {
+  border-color: var(--forest);
+  background: rgba(24, 56, 45, 0.06);
+  box-shadow: inset 0 0 0 1px var(--forest);
+}
+
+.registration-mode input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  opacity: 0;
+}
+
+.registration-mode:has(input:focus-visible) {
+  outline: 3px solid var(--brass);
+  outline-offset: 2px;
+}
+
+.registration-mode-title {
+  color: var(--forest);
+  font-weight: 600;
+}
+
+.registration-mode-hint {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.registration-panel {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--stone);
+  background: var(--ivory);
+}
+
+.registration-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.registration-preset {
+  min-height: 38px;
+  padding: 6px 14px;
+  border: 1px solid var(--stone);
+  background: transparent;
+  color: var(--forest);
+  font-size: 0.88rem;
+}
+
+.registration-preset:hover {
+  border-color: var(--brass);
+}
+
+.registration-preset.is-active {
+  border-color: var(--forest);
+  background: var(--forest);
+  color: var(--ivory);
+}
+
+.registration-duration {
+  display: grid;
+  grid-template-columns: 140px 160px;
+  gap: 10px;
+}
+
+.registration-panel .field-help {
+  margin: 0;
+}
+
+.registration-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 860px) {
+  .registration-modes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .registration-modes,
+  .registration-duration {
+    grid-template-columns: 1fr;
+  }
+}

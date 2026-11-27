@@ -218,8 +218,8 @@ test("administrator gets Polish feedback and keeps options after invalid txt imp
   await expect(page.getByLabel("Opcje listy")).toHaveValue("Alpha\nBeta");
 });
 
-test("administrator can disable and enable registration", async ({ page }) => {
-  let state = { enabled: true, open: true, open_until: null as string | null };
+async function mockRegistration(page: import("@playwright/test").Page, bodies: unknown[]) {
+  let state: Record<string, unknown> = { enabled: true, open: true, open_from: null, open_until: null };
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
   await page.route("**/api/auth/me", async (route) => route.fulfill({
@@ -229,19 +229,55 @@ test("administrator can disable and enable registration", async ({ page }) => {
   await page.route("**/api/admin/registration", async (route) => {
     if (route.request().method() === "PUT") {
       const body = route.request().postDataJSON();
-      state = { enabled: body.enabled, open: body.enabled, open_until: body.duration_minutes ? "2030-01-01T10:00:00+00:00" : null };
+      bodies.push(body);
+      const future = body.open_from && new Date(body.open_from) > new Date();
+      state = {
+        enabled: body.enabled,
+        open: body.enabled && !future,
+        open_from: future ? body.open_from : null,
+        open_until: body.duration_minutes ? "2030-01-01T10:00:00+00:00" : body.open_until ?? null,
+      };
     }
     await route.fulfill({ json: state });
   });
   await page.goto("/panel");
   await page.getByRole("button", { name: "Konfiguracja" }).click();
+}
+
+test("administrator can close, open and time-limit registration", async ({ page }) => {
+  const bodies: unknown[] = [];
+  await mockRegistration(page, bodies);
   await expect(page.getByTestId("registration-state")).toHaveText("Otwarta");
-  await page.getByRole("button", { name: "Wyłącz rejestrację" }).click();
+  await expect(page.getByRole("radio", { name: /Otwarta/ })).toBeChecked();
+
+  await page.getByText("Zamknięta", { exact: true }).click();
+  await page.getByRole("button", { name: "Zastosuj" }).click();
   await expect(page.getByTestId("registration-state")).toHaveText("Zamknięta");
-  await page.getByLabel("Czas trwania rejestracji").fill("2");
-  await page.getByLabel("Jednostka czasu").selectOption("hours");
-  await page.getByRole("button", { name: "Włącz rejestrację" }).click();
+
+  await page.getByText("Na określony czas").click();
+  await page.getByRole("button", { name: "4 godz." }).click();
+  await expect(page.getByLabel("Czas trwania rejestracji")).toHaveValue("4");
+  await expect(page.getByLabel("Jednostka czasu")).toHaveValue("hours");
+  await page.getByRole("button", { name: "Zastosuj" }).click();
   await expect(page.getByTestId("registration-state")).toContainText("Otwarta do");
+  expect(bodies).toEqual([{ enabled: false }, { enabled: true, duration_minutes: 240 }]);
+});
+
+test("administrator schedules registration with date and time pickers", async ({ page }) => {
+  const bodies: Array<Record<string, string>> = [];
+  await mockRegistration(page, bodies);
+  await page.getByText("W wybranym terminie").click();
+  await page.getByLabel("Data i godzina otwarcia").fill("2031-05-10T18:00");
+  await page.getByLabel("Data i godzina zamknięcia").fill("2031-05-10T16:00");
+  await page.getByRole("button", { name: "Zastosuj" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Otwarcie musi nastąpić przed zamknięciem.");
+  expect(bodies).toHaveLength(0);
+
+  await page.getByLabel("Data i godzina zamknięcia").fill("2031-05-11T02:30");
+  await page.getByRole("button", { name: "Zastosuj" }).click();
+  await expect(page.getByTestId("registration-state")).toContainText("Zaplanowana od");
+  expect(new Date(bodies[0].open_from).getTime()).toBe(new Date("2031-05-10T18:00").getTime());
+  expect(new Date(bodies[0].open_until).getTime()).toBe(new Date("2031-05-11T02:30").getTime());
 });
 
 test("administrator configures number range and units and sees min>max rejected", async ({ page }) => {

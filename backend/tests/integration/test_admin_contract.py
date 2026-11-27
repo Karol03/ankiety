@@ -153,7 +153,7 @@ def test_registration_requires_admin(client):
 
 def test_admin_registration_toggle_persists_and_validates(client):
     csrf = _admin_csrf(client)
-    assert client.get("/api/admin/registration").json() == {"enabled": True, "open": True, "open_until": None}
+    assert client.get("/api/admin/registration").json() == {"enabled": True, "open": True, "open_from": None, "open_until": None}
     assert client.put("/api/admin/registration", json={"enabled": False}).status_code == 403
     assert client.put("/api/admin/registration", json={"enabled": False, "duration_minutes": 5}, headers=csrf).status_code == 422
     assert client.put("/api/admin/registration", json={"enabled": True, "duration_minutes": 10081}, headers=csrf).status_code == 422
@@ -162,11 +162,34 @@ def test_admin_registration_toggle_persists_and_validates(client):
 
     closed = client.put("/api/admin/registration", json={"enabled": False}, headers=csrf)
     assert closed.status_code == 200
-    assert closed.json() == {"enabled": False, "open": False, "open_until": None}
+    assert closed.json() == {"enabled": False, "open": False, "open_from": None, "open_until": None}
     assert client.get("/api/admin/registration").json()["open"] is False
 
     timed = client.put("/api/admin/registration", json={"enabled": True, "duration_minutes": 30}, headers=csrf).json()
     assert timed["open"] is True and timed["open_until"]
+
+    from datetime import UTC, datetime, timedelta
+
+    start = datetime.now(UTC) + timedelta(days=1)
+    scheduled = client.put(
+        "/api/admin/registration",
+        json={"enabled": True, "open_from": start.isoformat(), "open_until": (start + timedelta(hours=3)).isoformat()},
+        headers=csrf,
+    )
+    assert scheduled.status_code == 200
+    assert scheduled.json()["open"] is False and scheduled.json()["open_from"] and scheduled.json()["open_until"]
+    assert client.get("/api/auth/registration-status").json()["open"] is False
+    past = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
+    assert client.put("/api/admin/registration", json={"enabled": True, "open_until": past}, headers=csrf).status_code == 422
+    assert client.put(
+        "/api/admin/registration",
+        json={"enabled": True, "open_from": (start + timedelta(hours=3)).isoformat(), "open_until": start.isoformat()},
+        headers=csrf,
+    ).status_code == 422
+    assert client.put(
+        "/api/admin/registration", json={"enabled": True, "duration_minutes": 5, "open_until": start.isoformat()}, headers=csrf
+    ).status_code == 422
+    assert client.put("/api/admin/registration", json={"enabled": True, "open_until": "2030-01-01T10:00:00"}, headers=csrf).status_code == 422
 
 
 def _create_text_question(client, headers, prompt="Do usunięcia"):

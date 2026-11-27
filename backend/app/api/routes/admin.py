@@ -105,7 +105,12 @@ def update_registration(
 ) -> dict:
     require_admin(session)
     require_csrf(session)
-    return registration_service.update_state(data.enabled, data.duration_minutes)
+    try:
+        return registration_service.update_state(
+            data.enabled, data.duration_minutes, open_from=data.open_from, open_until=data.open_until
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/pages", response_model=list[AdminPageResponse])

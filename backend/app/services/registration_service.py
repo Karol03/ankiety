@@ -19,25 +19,61 @@ def _parse(value: str | None) -> datetime | None:
 
 def get_state(conn: sqlite3.Connection, now: datetime | None = None) -> dict:
     now = now or datetime.now(UTC)
-    row = conn.execute("SELECT enabled, open_until FROM registration_settings WHERE id = 1").fetchone()
-    enabled, open_until = (bool(row["enabled"]), row["open_until"]) if row else (True, None)
-    deadline = _parse(open_until)
-    is_open = enabled and (deadline is None or now < deadline)
-    return {"enabled": enabled, "open": is_open, "open_until": open_until if enabled else None}
+    row = conn.execute(
+        "SELECT enabled, open_from, open_until FROM registration_settings WHERE id = 1"
+    ).fetchone()
+    enabled, open_from, open_until = (
+        (bool(row["enabled"]), row["open_from"], row["open_until"]) if row else (True, None, None)
+    )
+    start, deadline = _parse(open_from), _parse(open_until)
+    is_open = enabled and (start is None or now >= start) and (deadline is None or now < deadline)
+    return {
+        "enabled": enabled,
+        "open": is_open,
+        "open_from": open_from if enabled else None,
+        "open_until": open_until if enabled else None,
+    }
 
 
 def set_state(
-    conn: sqlite3.Connection, enabled: bool, duration_minutes: int | None, now: datetime | None = None
+    conn: sqlite3.Connection,
+    enabled: bool,
+    duration_minutes: int | None,
+    now: datetime | None = None,
+    open_from: datetime | None = None,
+    open_until: datetime | None = None,
 ) -> dict:
+    """Open or close registration.
+
+    When enabling: ``duration_minutes`` opens it now for that long; otherwise
+    ``open_from`` / ``open_until`` set an optional start and end (both
+    timezone-aware). Without any of them it stays open until closed.
+    """
     now = now or datetime.now(UTC)
-    open_until = None
-    if enabled and duration_minutes:
-        open_until = (now + timedelta(minutes=duration_minutes)).isoformat()
+    start = end = None
+    if enabled:
+        if duration_minutes:
+            end = now + timedelta(minutes=duration_minutes)
+        else:
+            start, end = open_from, open_until
+            if end is not None and end <= now:
+                raise ValueError("Registration end must be in the future")
+            if start is not None and end is not None and start >= end:
+                raise ValueError("Registration must open before it closes")
+            if start is not None and start <= now:
+                start = None  # already started: simply open now
     conn.execute(
-        """INSERT INTO registration_settings (id, enabled, open_until, updated_at) VALUES (1, ?, ?, ?)
+        """INSERT INTO registration_settings (id, enabled, open_from, open_until, updated_at)
+           VALUES (1, ?, ?, ?, ?)
            ON CONFLICT(id) DO UPDATE SET enabled = excluded.enabled,
-             open_until = excluded.open_until, updated_at = excluded.updated_at""",
-        (int(enabled), open_until, now.isoformat()),
+             open_from = excluded.open_from, open_until = excluded.open_until,
+             updated_at = excluded.updated_at""",
+        (
+            int(enabled),
+            start.astimezone(UTC).isoformat() if start else None,
+            end.astimezone(UTC).isoformat() if end else None,
+            now.isoformat(),
+        ),
     )
     return get_state(conn, now)
 
@@ -47,9 +83,14 @@ def current_state() -> dict:
         return get_state(conn)
 
 
-def update_state(enabled: bool, duration_minutes: int | None) -> dict:
+def update_state(
+    enabled: bool,
+    duration_minutes: int | None,
+    open_from: datetime | None = None,
+    open_until: datetime | None = None,
+) -> dict:
     with transaction(immediate=True) as conn:
-        return set_state(conn, enabled, duration_minutes)
+        return set_state(conn, enabled, duration_minutes, open_from=open_from, open_until=open_until)
 
 
 def status() -> dict:
