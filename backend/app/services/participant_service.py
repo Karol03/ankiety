@@ -92,9 +92,15 @@ def get_profile(participant_id: str) -> dict[str, Any]:
                 prompt=row["prompt_snapshot"],
                 response=value,
                 submitted_at=row["submitted_at"],
-                script=(
-                    {"content": row["script_content"], "updated_at": row["script_updated_at"]}
-                    if row["script_content"] is not None
+                script_run=(
+                    {
+                        "status": row["script_status"],
+                        "output": row["script_output"],
+                        "error": row["script_error"],
+                        "started_at": row["script_started_at"],
+                        "finished_at": row["script_finished_at"],
+                    }
+                    if row["script_status"] is not None
                     else None
                 ),
             )

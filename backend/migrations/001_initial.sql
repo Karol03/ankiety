@@ -102,8 +102,3 @@ CREATE TABLE IF NOT EXISTS registration_settings (
 INSERT OR IGNORE INTO registration_settings (id, enabled, open_until, updated_at)
 VALUES (1, 1, NULL, strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now'));
 
-CREATE TABLE IF NOT EXISTS response_scripts (
-  response_id TEXT PRIMARY KEY REFERENCES response_snapshots(id) ON DELETE CASCADE,
-  content TEXT NOT NULL CHECK (length(content) BETWEEN 1 AND 5000),
-  updated_at TEXT NOT NULL
-);

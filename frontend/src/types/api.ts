@@ -24,6 +24,7 @@ export type AdminQuestion = {
   response_format: AdminResponseFormat;
   required: boolean;
   revision: number;
+  script: string | null;
 };
 
 export type AdminResponseFormat =
@@ -102,9 +103,13 @@ export type ParticipantList = {
   refreshed_at: string;
 };
 
-export type ResponseScript = { content: string; updated_at: string };
-export type ResponseScriptSaved = { response_id: string; content: string; updated_at: string };
-export type ResponseScriptRemoved = { response_id: string; removed: true };
+export type ScriptRun = {
+  status: "running" | "succeeded" | "failed" | "timed_out";
+  output: string;
+  error: string;
+  started_at: string;
+  finished_at: string | null;
+};
 
 export type ParticipantProfile = {
   id: string;
@@ -117,7 +122,7 @@ export type ParticipantProfile = {
     prompt: string;
     response: unknown;
     submitted_at: string;
-    script: ResponseScript | null;
+    script_run: ScriptRun | null;
   }>;
 };
 

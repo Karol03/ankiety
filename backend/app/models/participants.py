@@ -35,7 +35,7 @@ class ProfileResponse:
     prompt: str
     response: Any
     submitted_at: str
-    script: dict[str, str] | None = None
+    script_run: dict[str, str | None] | None = None
 
 
 @dataclass(frozen=True)

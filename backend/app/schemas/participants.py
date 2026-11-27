@@ -28,9 +28,12 @@ class ParticipantListResponse(BaseModel):
     refreshed_at: str
 
 
-class ProfileScript(BaseModel):
-    content: str
-    updated_at: str
+class ProfileScriptRun(BaseModel):
+    status: Literal["running", "succeeded", "failed", "timed_out"]
+    output: str
+    error: str
+    started_at: str
+    finished_at: str | None = None
 
 
 class ProfileResponseItem(BaseModel):
@@ -40,7 +43,7 @@ class ProfileResponseItem(BaseModel):
     prompt: str
     response: Any
     submitted_at: str
-    script: ProfileScript | None = None
+    script_run: ProfileScriptRun | None = None
 
 
 class ParticipantProfileResponse(BaseModel):

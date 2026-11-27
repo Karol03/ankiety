@@ -12,3 +12,6 @@ class QuestionCreate(BaseModel):
     prompt: str = Field(min_length=1)
     response_format: ResponseFormat
     required: bool = False
+    # Python run for every answer to this question, with the answer bound to
+    # the variable ``answer``. Blank or missing means no script.
+    script: str | None = Field(default=None, max_length=5000)

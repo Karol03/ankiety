@@ -784,3 +784,74 @@ textarea.control {
     grid-template-columns: 1fr;
   }
 }
+
+/* Question scripts */
+
+.script-editor {
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: 0.88rem;
+  tab-size: 4;
+}
+
+.field-help code,
+.script-run code {
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+}
+
+.script-badge {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--brass);
+  color: var(--brass-text);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.script-run {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--stone);
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.script-run.is-succeeded {
+  border-left-color: var(--success);
+}
+
+.script-run.is-failed,
+.script-run.is-timed_out {
+  border-left-color: var(--danger);
+}
+
+.script-run-status {
+  margin: 0;
+  color: var(--forest);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.script-run.is-failed .script-run-status,
+.script-run.is-timed_out .script-run-status {
+  color: var(--danger);
+}
+
+.script-run-output {
+  max-height: 240px;
+  margin: 0;
+  overflow: auto;
+  padding: 10px 12px;
+  background: var(--stone);
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+}
+
+.script-run-error {
+  color: var(--danger);
+}

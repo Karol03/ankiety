@@ -114,7 +114,7 @@ test("administrator can configure a choice question", async ({ page }) => {
   await page.getByRole("button", { name: "Nowe pytanie" }).click();
   await page.getByLabel("Treść pytania").fill("Continue?");
   await page.getByLabel("Typ pytania").selectOption("choice");
-  await page.getByLabel("Opcje wyboru").fill("Yes, No");
+  await page.getByLabel("Opcje wyboru").fill("Yes\nNo");
   await page.getByRole("button", { name: "Dodaj pytanie" }).click();
   await expect(page.getByText("Pytanie zostało dodane.")).toBeVisible();
 });

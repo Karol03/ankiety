@@ -5,6 +5,7 @@ import sqlite3
 import uuid
 
 from app.db.connection import get_connection, transaction
+from app.services.question_script_service import normalize_script
 from app.services.response_validation import validate_format
 
 
@@ -17,7 +18,7 @@ def list_pages() -> list[dict]:
 
 
 def list_questions(page_id: str | None = None) -> list[dict]:
-    query = """SELECT q.id, q.page_id, q.position, q.prompt, q.response_format, q.required, q.revision
+    query = """SELECT q.id, q.page_id, q.position, q.prompt, q.response_format, q.required, q.revision, q.script
                FROM survey_questions q JOIN survey_pages p ON p.id = q.page_id
                WHERE q.active = 1"""
     parameters: tuple[str, ...] = ()
@@ -63,6 +64,7 @@ def create_question(data: dict) -> dict:
     if not data["prompt"].strip():
         raise ValueError("Prompt and response format are required")
     validate_format(data["response_format"])
+    data = {**data, "script": normalize_script(data.get("script"))}
     question_id = str(uuid.uuid4())
     try:
         with transaction(immediate=True) as db:
@@ -77,8 +79,8 @@ def create_question(data: dict) -> dict:
                 raise ValueError("Survey page does not exist")
             db.execute(
                 """INSERT INTO survey_questions
-                   (id, page_id, position, prompt, response_format, required, revision)
-                   VALUES (?, ?, ?, ?, ?, ?, 1)""",
+                   (id, page_id, position, prompt, response_format, required, revision, script)
+                   VALUES (?, ?, ?, ?, ?, ?, 1, ?)""",
                 (
                     question_id,
                     data["page_id"],
@@ -86,6 +88,7 @@ def create_question(data: dict) -> dict:
                     data["prompt"].strip(),
                     json.dumps(data["response_format"]),
                     int(data["required"]),
+                    data["script"],
                 ),
             )
             db.execute("UPDATE survey_pages SET revision = revision + 1 WHERE id = ?", (data["page_id"],))
@@ -98,6 +101,7 @@ def update_question(question_id: str, data: dict) -> dict:
     if not data["prompt"].strip():
         raise ValueError("Prompt and response format are required")
     validate_format(data["response_format"])
+    data = {**data, "script": normalize_script(data.get("script"))}
     with transaction(immediate=True) as db:
         current = db.execute(
             "SELECT page_id, position, revision FROM survey_questions WHERE id = ? AND active = 1",
@@ -119,7 +123,7 @@ def update_question(question_id: str, data: dict) -> dict:
         db.execute(
             """UPDATE survey_questions
                SET page_id = ?, position = ?, prompt = ?, response_format = ?,
-                   required = ?, revision = revision + 1
+                   required = ?, script = ?, revision = revision + 1
                WHERE id = ? AND active = 1""",
             (
                 data["page_id"],
@@ -127,6 +131,7 @@ def update_question(question_id: str, data: dict) -> dict:
                 data["prompt"].strip(),
                 json.dumps(data["response_format"]),
                 int(data["required"]),
+                data["script"],
                 question_id,
             ),
         )

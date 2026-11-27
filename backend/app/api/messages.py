@@ -39,7 +39,6 @@ _TRANSLATIONS = {
     "Frontend is not installed": FRONTEND_NOT_INSTALLED,
     "must not be empty": "Nie może być puste",
     "duration_minutes is only allowed when enabled is true": "Pole duration_minutes jest dozwolone tylko wtedy, gdy enabled ma wartość true",
-    "Script must not be empty or whitespace-only": "Skrypt nie może być pusty ani składać się wyłącznie z białych znaków",
     "Script must be at most 5,000 characters": "Skrypt może mieć najwyżej 5000 znaków",
     "Number minimum must not exceed maximum": "Minimum liczby nie może być większe od maksimum",
     "Number units must be unique, non-blank, at most 64 characters, max 10": "Jednostki liczbowe muszą być unikalne, niepuste, mieć najwyżej 64 znaki i występować maksymalnie 10 razy",
@@ -66,7 +65,6 @@ _TRANSLATIONS = {
     "Participant data is temporarily unavailable": "Dane uczestników są tymczasowo niedostępne. Spróbuj ponownie",
     "Participant not found": "Nie znaleziono uczestnika",
     "Response not found": "Nie znaleziono odpowiedzi",
-    "Script not found": "Nie znaleziono skryptu",
     "PDF renderer is unavailable": "Generator PDF jest niedostępny",
     "Idempotency key was reused with a different payload": "Klucz idempotencji został użyty ponownie z innym ładunkiem",
     "Survey page has changed; reload before submitting": "Strona ankiety zmieniła się. Odśwież ją przed wysłaniem",
@@ -131,6 +129,9 @@ def localized_message(message: str | None) -> str:
         return message.replace("Response must be at most ", "Odpowiedź może wynosić najwyżej ", 1)
     if message.startswith("Response must be within "):
         return message.replace("Response must be within ", "Odpowiedź musi mieścić się ", 1)
+    match = re.fullmatch(r"Script has a Python syntax error in line (\d+): (.*)", message, flags=re.S)
+    if match:
+        return f"Skrypt zawiera błąd składni Pythona w wierszu {match.group(1)}: {match.group(2)}"
     return message
 
 

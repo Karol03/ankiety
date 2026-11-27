@@ -61,10 +61,12 @@ def profile(participant_id: str) -> tuple[sqlite3.Row | None, list[sqlite3.Row]]
         responses = db.execute(
             """SELECT rs.id AS response_id, rs.question_id, rs.question_revision,
                       rs.prompt_snapshot, rs.response_value, ps.submitted_at,
-                      sc.content AS script_content, sc.updated_at AS script_updated_at
+                      sr.status AS script_status, sr.output AS script_output,
+                      sr.error AS script_error, sr.started_at AS script_started_at,
+                      sr.finished_at AS script_finished_at
                FROM response_snapshots rs
                JOIN page_submissions ps ON ps.id = rs.submission_id
-               LEFT JOIN response_scripts sc ON sc.response_id = rs.id
+               LEFT JOIN script_runs sr ON sr.response_id = rs.id
                WHERE ps.participant_id = ?
                ORDER BY ps.submitted_at, rs.question_id""",
             (participant_id,),
@@ -90,7 +92,7 @@ def remove(participant_id: str) -> tuple[str, str, int]:
             (participant_id,),
         ).fetchone()["count"]
         db.execute(
-            """DELETE FROM response_scripts
+            """DELETE FROM script_runs
                WHERE response_id IN (
                  SELECT rs.id FROM response_snapshots rs
                  JOIN page_submissions ps ON ps.id = rs.submission_id

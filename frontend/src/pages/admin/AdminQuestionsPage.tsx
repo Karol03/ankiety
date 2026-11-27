@@ -10,6 +10,7 @@ type Format = AdminResponseFormat["kind"];
 
 const NEW_QUESTION = "new";
 const PROMPT_PREVIEW_LENGTH = 200;
+const MAX_SCRIPT_LENGTH = 5000;
 
 const FORMAT_LABELS: Record<Format, string> = {
   text: "Tekst",
@@ -45,6 +46,7 @@ export default function AdminQuestionsPage() {
   const [scaleMinLabel, setScaleMinLabel] = useState("");
   const [scaleMaxLabel, setScaleMaxLabel] = useState("");
   const [required, setRequired] = useState(true);
+  const [script, setScript] = useState("");
   const [error, setError] = useState("");
   const [formError, setFormError] = useState("");
   const [message, setMessage] = useState("");
@@ -75,6 +77,7 @@ export default function AdminQuestionsPage() {
     setUnit(""); setNumberMin(""); setNumberMax("");
     setScaleMin(1); setScaleMax(5); setScaleMinLabel(""); setScaleMaxLabel("");
     setRequired(true);
+    setScript("");
     setSelectedFileName("");
   }
 
@@ -84,11 +87,12 @@ export default function AdminQuestionsPage() {
     setPrompt(question.prompt);
     setFormat(question.response_format.kind);
     setRequired(question.required);
+    setScript(question.script ?? "");
     setSelectedFileName("");
     setOptions("");
     const responseFormat = question.response_format;
     if (responseFormat.kind === "list-choose") setOptions(responseFormat.options.join("\n"));
-    else if (responseFormat.kind === "choice") setOptions(responseFormat.options.join(", "));
+    else if (responseFormat.kind === "choice") setOptions(responseFormat.options.join("\n"));
     else if (responseFormat.kind === "text") setMaxLength(responseFormat.max_length);
     else if (responseFormat.kind === "number") {
       setUnit((responseFormat.units?.length ? responseFormat.units : responseFormat.unit ? [responseFormat.unit] : []).join(", "));
@@ -153,7 +157,7 @@ export default function AdminQuestionsPage() {
     try {
       const optionLabels = format === "list-choose"
         ? options.split(/\r?\n/).map((option) => option.trim())
-        : options.split(",").map((option) => option.trim()).filter(Boolean);
+        : options.split(/\r?\n/).map((option) => option.trim()).filter(Boolean);
       if (format === "list-choose") {
         const duplicate = optionLabels.find((option, index) =>
           !option || optionLabels.slice(0, index).some((previous) => previous.toLocaleLowerCase() === option.toLocaleLowerCase()));
@@ -171,6 +175,7 @@ export default function AdminQuestionsPage() {
               ? numberFormatPayload(unit, numberMin, numberMax)
               : { kind: format, min: scaleMin, max: scaleMax, min_label: scaleMinLabel || null, max_label: scaleMaxLabel || null },
         required,
+        script: script.trim() ? script : null,
       };
       const saved = await api<AdminQuestion>(isNew ? "/admin/questions" : `/admin/questions/${editingId}`, {
         method: isNew ? "POST" : "PUT",
@@ -259,8 +264,8 @@ export default function AdminQuestionsPage() {
 
     {format === "choice" && <label className="field">
       <span className="field-label">Odpowiedzi</span>
-      <input aria-label="Opcje wyboru" value={options} onChange={(e) => setOptions(e.target.value)} placeholder="Opcja 1, Opcja 2" required />
-      <small className="field-help">Oddziel odpowiedzi przecinkami.</small>
+      <textarea className="control" aria-label="Opcje wyboru" value={options} onChange={(e) => setOptions(e.target.value)} placeholder={"Opcja 1\nOpcja 2"} rows={5} required />
+      <small className="field-help">Każda odpowiedź w osobnym wierszu.</small>
     </label>}
 
     {format === "list-choose" && <>
@@ -276,6 +281,24 @@ export default function AdminQuestionsPage() {
       </label>
       {optionsError && <p className="message error" role="alert">{optionsError}</p>}
     </>}
+
+    <label className="field">
+      <span className="field-label">Skrypt Python (opcjonalnie)</span>
+      <textarea
+        className="control script-editor"
+        aria-label="Skrypt Python"
+        value={script}
+        onChange={(e) => setScript(e.target.value)}
+        placeholder={"# Uruchamiany po każdej odpowiedzi na to pytanie.\n# Zmienna answer zawiera odpowiedź uczestnika.\nprint(answer)"}
+        rows={6}
+        maxLength={MAX_SCRIPT_LENGTH}
+        spellCheck={false}
+      />
+      <small className="field-help">
+        Skrypt uruchamia się po każdej odpowiedzi na to pytanie. Odpowiedź uczestnika jest dostępna w zmiennej <code>answer</code>.
+        Wynik (print) i błędy są widoczne w profilu uczestnika. {script.length} / {MAX_SCRIPT_LENGTH}
+      </small>
+    </label>
 
     {formError && <p className="error question-editor-error" role="alert">{formError}</p>}
 
@@ -328,6 +351,7 @@ export default function AdminQuestionsPage() {
                   >
                     {promptPreview(question.prompt)}
                   </button>
+                  {question.script ? <span className="script-badge">Skrypt</span> : null}
                 </td>
                 <td className="col-type">{FORMAT_LABELS[question.response_format.kind]}</td>
                 <td className="col-count">{count ?? "—"}</td>
