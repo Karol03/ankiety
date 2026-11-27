@@ -50,7 +50,7 @@ app.include_router(auth.router, prefix="/api")
 app.include_router(survey.router, prefix="/api")
 app.include_router(admin.router, prefix="/api")
 
-FRONTEND_DIST = Path(__file__).resolve().parents[2] / "static"
+FRONTEND_DIST = Path(__file__).resolve().parents[1] / "static"
 if FRONTEND_DIST.is_dir():
     app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
 

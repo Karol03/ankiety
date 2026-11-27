@@ -4,6 +4,7 @@ WORKDIR /build/frontend
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
+COPY shared/ /build/shared/
 RUN npm run build
 
 FROM python:3.12-slim-bookworm

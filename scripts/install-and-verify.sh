@@ -58,13 +58,11 @@ compose exec -T app python -c \
 compose exec -T app python -c \
   "from pathlib import Path; assert Path('/data/survey.sqlite3').exists()"
 
-if [[ "$WITH_TUNNEL" == true ]]; then
-  tunnel_status="$(compose --profile tunnel ps -q cloudflared | xargs -r docker inspect --format '{{.State.Status}}')"
-  [[ "$tunnel_status" == "running" ]] || {
-    compose --profile tunnel logs --tail=100 cloudflared
-    echo "cloudflared is not running." >&2
-    exit 1
-  }
-fi
+tunnel_status="$(compose --profile tunnel ps -q cloudflared | xargs -r docker inspect --format '{{.State.Status}}')"
+[[ "$tunnel_status" == "running" ]] || {
+  compose --profile tunnel logs --tail=100 cloudflared
+  echo "cloudflared is not running." >&2
+  exit 1
+}
 
 echo "Application setup verified. No host port is published; use Cloudflare Tunnel to reach app:8000."
