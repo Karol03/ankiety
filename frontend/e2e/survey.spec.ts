@@ -52,7 +52,9 @@ test("participant answers one question per screen and cannot go back", async ({ 
   await expect(page.getByText("Pytanie 2 z 2")).toBeVisible();
   await expect(page.getByLabel("Age")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Wstecz|Poprzednie/ })).toHaveCount(0);
-  await page.getByLabel("Choice").selectOption("Yes");
+  await expect(page.getByRole("radio", { name: "Yes" })).not.toBeChecked();
+  await page.getByText("Yes", { exact: true }).click();
+  await expect(page.getByRole("radio", { name: "Yes" })).toBeChecked();
   await page.getByRole("button", { name: "Następne" }).click();
   await expect(page.getByRole("heading", { name: "Dziękujemy za zaangażowanie" })).toBeVisible();
   expect(submitted).toEqual([[{ question_id: "number", value: 42 }], [{ question_id: "choice", value: "Yes" }]]);
@@ -184,4 +186,56 @@ test("participant can switch unit and submits value with unit", async ({ page })
   await page.getByRole("button", { name: "Następne" }).click();
   await expect(page.getByRole("heading", { name: "Dziękujemy za zaangażowanie" })).toBeVisible();
   expect(payloads[0].responses).toEqual([{ question_id: "n", value: { value: 30, unit: "minutes" } }]);
+});
+
+test("participant answers scale, text and list questions with mobile controls", async ({ page }) => {
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({
+    json: { account: { id: "p1", identifier: "p@example.test", role: "participant" }, next: { status: "in_progress", page_id: "page-1", total_pages: 1 } },
+  }));
+  const questions = [
+    { id: "s", position: 1, prompt: "Ocena", response_format: { kind: "scale", min: 1, max: 5, min_label: "Słabo", max_label: "Świetnie" }, required: true, revision: 1 },
+    { id: "t", position: 2, prompt: "Uwagi", response_format: { kind: "text", max_length: 500 }, required: true, revision: 1 },
+    { id: "l", position: 3, prompt: "Utwór", response_format: { kind: "list-choose", options: ["Toto - Africa", "Queen - Bohemian Rhapsody"] }, required: true, revision: 1 },
+  ];
+  let current = 0;
+  const submitted: unknown[] = [];
+  await page.route("**/api/survey/pages/page-1", async (route) => route.fulfill({
+    json: { id: "page-1", position: 1, title: "x", revision: 1, question_number: current + 1, total_questions: 3, questions: [questions[current]] },
+  }));
+  await page.route("**/api/survey/pages/page-1/submissions", async (route) => {
+    submitted.push(route.request().postDataJSON().responses[0].value);
+    current += 1;
+    await route.fulfill({ status: 201, json: { submission_id: "s1", submitted_page_id: "page-1", next: current < 3 ? { kind: "survey_page", page_id: "page-1" } : { kind: "completed" } } });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+
+  // Scale: horizontal points, min on the left, max on the right, labels below.
+  const points = page.locator(".scale-point");
+  await expect(points).toHaveCount(5);
+  const first = await points.first().boundingBox();
+  const last = await points.last().boundingBox();
+  expect(first!.y).toBe(last!.y);
+  expect(first!.x).toBeLessThan(last!.x);
+  await expect(page.locator(".scale-labels span").first()).toHaveText("Słabo");
+  await expect(page.locator(".scale-labels span").last()).toHaveText("Świetnie");
+  await page.getByText("4", { exact: true }).click();
+  await page.getByRole("button", { name: "Następne" }).click();
+
+  // Text: multi-line, 5 rows, not resizable.
+  const text = page.getByLabel("Uwagi");
+  await expect(text).toHaveAttribute("rows", "5");
+  expect(await text.evaluate((el) => getComputedStyle(el).resize)).toBe("none");
+  await text.fill("Pierwsza linia\nDruga linia");
+  await page.getByRole("button", { name: "Następne" }).click();
+
+  // List: ✓ column appears only for the selected item.
+  await expect(page.locator(".list-choose-check", { hasText: "✓" })).toHaveCount(0);
+  await page.getByText("Toto - Africa").click();
+  await expect(page.locator(".list-choose-option.is-selected .list-choose-check")).toHaveText("✓");
+  await page.getByRole("button", { name: "Następne" }).click();
+
+  await expect(page.getByRole("heading", { name: "Dziękujemy za zaangażowanie" })).toBeVisible();
+  expect(submitted).toEqual([4, "Pierwsza linia\nDruga linia", "Toto - Africa"]);
 });

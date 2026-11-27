@@ -1,10 +1,17 @@
 import { useState } from "react";
 import type { Question } from "../../types/api";
-import { inputType, numberRangeError, numberUnits } from "./responseFormats";
+import { numberRangeError, numberUnits } from "./responseFormats";
 import UnitSelect from "./UnitSelect";
 import { pl } from "../../i18n/pl";
 
 type QuestionValue = string | number | { value: number; unit: string } | undefined;
+
+function Prompt({ question }: { question: Question }) {
+  return <>
+    {question.prompt}
+    {question.required && <span className="required-mark" aria-label={pl.common.required}> *</span>}
+  </>;
+}
 
 export default function QuestionField({
   question,
@@ -15,57 +22,30 @@ export default function QuestionField({
   value: unknown;
   onChange: (value: QuestionValue) => void;
 }) {
-  const [search, setSearch] = useState("");
-  const options = question.response_format.kind === "list-choose" ? question.response_format.options : [];
-  const normalizedSearch = search.trim().toLocaleLowerCase();
-  const visibleOptions = options.filter((option) => option.toLocaleLowerCase().includes(normalizedSearch));
+  const format = question.response_format;
+
+  // Radio-based answers are a group: a fieldset whose legend is the question.
+  if (format.kind === "choice" || format.kind === "scale" || format.kind === "list-choose") {
+    return (
+      <fieldset className="question field question-group">
+        <legend className="field-label"><Prompt question={question} /></legend>
+        {format.kind === "choice" ? <ChoiceInput question={question} value={value} onChange={onChange} />
+          : format.kind === "scale" ? <ScaleInput question={question} value={value} onChange={onChange} />
+          : <ListChooseInput question={question} value={value} onChange={onChange} />}
+      </fieldset>
+    );
+  }
+
   return (
     <label className="question field">
-      <span className="field-label">
-        {question.prompt}
-        {question.required && <span className="required-mark" aria-label={pl.common.required}> *</span>}
-      </span>
-      {question.response_format.kind === "list-choose" ? (
-        <div className="list-choose-field">
-          <input
-            className="control"
-            aria-label={`${question.prompt} — wyszukiwanie`}
-            placeholder={pl.survey.searchOptions}
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          <div className="list-choose-options" role="radiogroup" aria-label={`${question.prompt} — opcje`}>
-            {visibleOptions.map((option) => (
-              <label className="list-choose-option" key={option}>
-                <input
-                  type="radio"
-                  name={question.id}
-                  value={option}
-                  checked={value === option}
-                  required={question.required}
-                  onChange={() => onChange(option)}
-                />
-                <span>{option}</span>
-              </label>
-            ))}
-            {visibleOptions.length === 0 && <span className="caption">{pl.survey.noMatchingOptions}</span>}
-          </div>
-        </div>
-      ) : question.response_format.kind === "choice" ? (
-        <select className="control" value={typeof value === "string" ? value : ""} required={question.required} onChange={(event) => onChange(event.target.value)}>
-          <option value="">{pl.survey.chooseAnswer}</option>
-          {question.response_format.options.map((option) => <option key={option} value={option}>{option}</option>)}
-        </select>
-      ) : question.response_format.kind === "number" ? (
+      <span className="field-label"><Prompt question={question} /></span>
+      {format.kind === "number" ? (
         <NumberInput question={question} value={value} onChange={onChange} />
-      ) : question.response_format.kind === "scale" ? (
-        <ScaleInput question={question} value={value} onChange={onChange} />
       ) : (
-        <input
-          className="control"
-          type={inputType(question.response_format)}
-          maxLength={question.response_format.kind === "text" ? question.response_format.max_length : undefined}
+        <textarea
+          className="control text-answer"
+          rows={5}
+          maxLength={format.kind === "text" ? format.max_length : undefined}
           value={value === undefined ? "" : String(value)}
           required={question.required}
           onChange={(event) => onChange(event.target.value === "" ? undefined : event.target.value)}
@@ -75,33 +55,71 @@ export default function QuestionField({
   );
 }
 
-function ScaleInput({
-  question,
-  value,
-  onChange,
-}: {
-  question: Question;
-  value: unknown;
-  onChange: (value: QuestionValue) => void;
-}) {
+function ChoiceInput({ question, value, onChange }: { question: Question; value: unknown; onChange: (value: QuestionValue) => void }) {
+  const format = question.response_format;
+  if (format.kind !== "choice") return null;
+  return (
+    <div className="choice-options">
+      {format.options.map((option) => (
+        <label className={`choice-option${value === option ? " is-selected" : ""}`} key={option}>
+          <input type="radio" name={question.id} value={option} checked={value === option} required={question.required} onChange={() => onChange(option)} />
+          <span>{option}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function ScaleInput({ question, value, onChange }: { question: Question; value: unknown; onChange: (value: QuestionValue) => void }) {
   const format = question.response_format;
   if (format.kind !== "scale") return null;
+  const points = Array.from({ length: format.max - format.min + 1 }, (_, index) => format.min + index);
   return (
     <div className="scale-field">
-      <span className="scale-label">{format.min_label ?? format.min}</span>
+      <div className="scale-points" style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}>
+        {points.map((point) => (
+          <label className={`scale-point${value === point ? " is-selected" : ""}`} key={point}>
+            <input type="radio" name={question.id} value={point} checked={value === point} required={question.required} onChange={() => onChange(point)} />
+            <span>{point}</span>
+          </label>
+        ))}
+      </div>
+      {(format.min_label || format.max_label) && (
+        <div className="scale-labels" aria-hidden="true">
+          <span>{format.min_label}</span>
+          <span>{format.max_label}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ListChooseInput({ question, value, onChange }: { question: Question; value: unknown; onChange: (value: QuestionValue) => void }) {
+  const [search, setSearch] = useState("");
+  const format = question.response_format;
+  if (format.kind !== "list-choose") return null;
+  const normalizedSearch = search.trim().toLocaleLowerCase();
+  const visibleOptions = format.options.filter((option) => option.toLocaleLowerCase().includes(normalizedSearch));
+  return (
+    <div className="list-choose-field">
       <input
         className="control"
-        type="range"
-        min={format.min}
-        max={format.max}
-        step="1"
-        value={typeof value === "number" ? value : format.min}
-        required={question.required}
-        onChange={(event) => onChange(Number(event.target.value))}
-        aria-label={question.prompt}
+        aria-label={`${question.prompt} — wyszukiwanie`}
+        placeholder={pl.survey.searchOptions}
+        type="search"
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
       />
-      <span className="scale-label">{format.max_label ?? format.max}</span>
-      <output>{typeof value === "number" ? value : format.min}</output>
+      <div className="list-choose-options" role="radiogroup" aria-label={`${question.prompt} — opcje`}>
+        {visibleOptions.map((option) => (
+          <label className={`list-choose-option${value === option ? " is-selected" : ""}`} key={option}>
+            <input type="radio" name={question.id} value={option} checked={value === option} required={question.required} onChange={() => onChange(option)} />
+            <span className="list-choose-check" aria-hidden="true">{value === option ? "✓" : ""}</span>
+            <span className="list-choose-text">{option}</span>
+          </label>
+        ))}
+        {visibleOptions.length === 0 && <span className="caption list-choose-empty">{pl.survey.noMatchingOptions}</span>}
+      </div>
     </div>
   );
 }
