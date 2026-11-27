@@ -5,6 +5,7 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
+from app.auth import service as auth_service
 from app.auth.service import hash_password
 from app.db import connection
 from app.main import app
@@ -13,6 +14,7 @@ from app.main import app
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(connection, "DB_PATH", tmp_path / "test.sqlite3")
+    auth_service._LOGIN_ATTEMPTS.clear()
     connection.initialize_database()
     with connection.transaction(immediate=True) as db:
         db.execute(

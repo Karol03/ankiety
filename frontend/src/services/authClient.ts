@@ -1,5 +1,5 @@
 import { api } from "./apiClient";
-import type { AuthState, Account } from "../types/api";
+import type { AuthState, Account, RegistrationStatus } from "../types/api";
 
 export function ensureAuthCsrf() {
   return api<{ csrf_token: string }>("/auth/csrf");
@@ -25,4 +25,8 @@ export function me() {
 
 export function logout() {
   return api<void>("/auth/logout", { method: "POST" });
+}
+
+export function getRegistrationStatus() {
+  return api<RegistrationStatus>("/auth/registration-status");
 }

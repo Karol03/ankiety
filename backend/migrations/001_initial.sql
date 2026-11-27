@@ -91,3 +91,13 @@ CREATE TABLE IF NOT EXISTS presentation_jobs (
   error_code TEXT,
   error_message TEXT
 );
+
+CREATE TABLE IF NOT EXISTS registration_settings (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+  open_until TEXT,
+  updated_at TEXT NOT NULL
+);
+
+INSERT OR IGNORE INTO registration_settings (id, enabled, open_until, updated_at)
+VALUES (1, 1, NULL, strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now'));

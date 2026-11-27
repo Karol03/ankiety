@@ -152,3 +152,32 @@ test("administrator can edit an existing list-choose question", async ({ page })
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Question updated.")).toBeVisible();
 });
+
+test("administrator can disable and enable registration", async ({ page }) => {
+  let state = { enabled: true, open: true, open_until: null as string | null };
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({
+    json: { account: { id: "a1", identifier: "admin@example.test", role: "administrator" }, next: { status: "completed", total_pages: 1 } },
+  }));
+  await page.route("**/api/admin/participants", async (route) => route.fulfill({ json: { participants: [] } }));
+  await page.route("**/api/admin/statistics/configuration", async (route) => route.fulfill({
+    json: { id: "", event_key: "current", selected_question_ids: [], compilation_rules: {}, updated_at: "", revision: 0 },
+  }));
+  await page.route("**/api/admin/registration", async (route) => {
+    if (route.request().method() === "PUT") {
+      const body = route.request().postDataJSON();
+      state = { enabled: body.enabled, open: body.enabled, open_until: body.duration_minutes ? "2030-01-01T10:00:00+00:00" : null };
+    }
+    await route.fulfill({ json: state });
+  });
+  await page.goto("/panel");
+  await page.getByRole("button", { name: "Configuration" }).click();
+  await expect(page.getByTestId("registration-state")).toHaveText("Open");
+  await page.getByRole("button", { name: "Disable registration" }).click();
+  await expect(page.getByTestId("registration-state")).toHaveText("Closed");
+  await page.getByLabel("Registration duration").fill("2");
+  await page.getByLabel("Duration unit").selectOption("hours");
+  await page.getByRole("button", { name: "Enable registration" }).click();
+  await expect(page.getByTestId("registration-state")).toContainText("Open until");
+});

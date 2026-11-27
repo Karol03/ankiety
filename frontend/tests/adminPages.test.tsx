@@ -17,3 +17,17 @@ describe("administrator question placement", () => {
     expect(false).toBe(false);
   });
 });
+
+describe("registration control", () => {
+  it("converts durations to minutes and rejects out-of-range values", async () => {
+    const { durationToMinutes, describeRegistration } = await import("../src/components/admin/RegistrationControl");
+    expect(durationToMinutes("", "minutes")).toBeNull();
+    expect(durationToMinutes("90", "minutes")).toBe(90);
+    expect(durationToMinutes("2", "hours")).toBe(120);
+    expect(durationToMinutes("0", "minutes")).toBe("invalid");
+    expect(durationToMinutes("169", "hours")).toBe("invalid");
+    expect(describeRegistration({ enabled: false, open: false, open_until: null })).toBe("Closed");
+    expect(describeRegistration({ enabled: true, open: true, open_until: null })).toBe("Open");
+    expect(describeRegistration({ enabled: true, open: true, open_until: "2030-01-01T10:00:00+00:00" })).toMatch(/^Open until /);
+  });
+});

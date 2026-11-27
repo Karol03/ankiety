@@ -4,6 +4,8 @@ import type {
   ParticipantProfile,
   ParticipantRemoval,
   PresentationResult,
+  RegistrationAdminState,
+  RegistrationUpdate,
   StatisticsConfiguration,
   StatisticsSnapshot,
 } from "../types/api";
@@ -47,5 +49,16 @@ export function getParticipantProfile(participantId: string) {
 export function removeParticipant(participantId: string) {
   return api<ParticipantRemoval>(`/admin/participants/${encodeURIComponent(participantId)}`, {
     method: "DELETE",
+  });
+}
+
+export function getRegistration() {
+  return api<RegistrationAdminState>("/admin/registration");
+}
+
+export function updateRegistration(update: RegistrationUpdate) {
+  return api<RegistrationAdminState>("/admin/registration", {
+    method: "PUT",
+    body: JSON.stringify(update),
   });
 }

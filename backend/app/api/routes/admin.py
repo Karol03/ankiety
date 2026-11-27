@@ -8,6 +8,8 @@ from app.schemas.participants import (
     ParticipantProfileResponse,
     ParticipantRemovalResponse,
 )
+from app.schemas.registration import AdminRegistrationResponse, RegistrationUpdateRequest
+from app.services import registration_service
 from app.schemas.statistics import (
     PresentationResponse,
     StatisticsConfigurationRequest,
@@ -61,6 +63,21 @@ def remove_participant_route(participant_id: str, session: dict = Depends(curren
         return remove_participant(participant_id)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/registration", response_model=AdminRegistrationResponse)
+def registration(session: dict = Depends(current_session)) -> dict:
+    require_admin(session)
+    return registration_service.current_state()
+
+
+@router.put("/registration", response_model=AdminRegistrationResponse)
+def update_registration(
+    data: RegistrationUpdateRequest, session: dict = Depends(current_session)
+) -> dict:
+    require_admin(session)
+    require_csrf(session)
+    return registration_service.update_state(data.enabled, data.duration_minutes)
 
 
 @router.get("/pages", response_model=list[AdminPageResponse])

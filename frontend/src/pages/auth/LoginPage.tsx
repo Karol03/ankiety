@@ -3,9 +3,11 @@ import { useState } from "react";
 export default function LoginPage({
   onLogin,
   onRegister,
+  registrationClosedMessage = null,
 }: {
   onLogin: (identifier: string, password: string) => Promise<void>;
   onRegister: () => void;
+  registrationClosedMessage?: string | null;
 }) {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -34,7 +36,9 @@ export default function LoginPage({
         <button className="button button-primary" type="submit">Sign in</button>
       </form>
       {error && <p className="message error" role="alert">{error}</p>}
-      <button className="button button-link" onClick={onRegister}>Create an account</button>
+      {registrationClosedMessage
+        ? <p className="message error" data-testid="registration-closed">{registrationClosedMessage}</p>
+        : <button className="button button-link" onClick={onRegister}>Create an account</button>}
     </main>
   );
 }

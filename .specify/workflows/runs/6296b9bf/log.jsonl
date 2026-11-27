@@ -1,0 +1,4 @@
+{"event": "step_started", "step_id": "feature-1-registration-toggle", "type": "workflow", "timestamp": "2026-11-27T14:44:04.503237+00:00"}
+{"event": "step_completed", "step_id": "feature-1-registration-toggle", "status": "failed", "timestamp": "2026-11-27T14:44:04.515032+00:00"}
+{"event": "step_failed", "step_id": "feature-1-registration-toggle", "error": "Required input 'spec' not provided.", "timestamp": "2026-11-27T14:44:04.515032+00:00"}
+{"event": "workflow_finished", "status": "failed", "timestamp": "2026-11-27T14:44:04.518032+00:00"}

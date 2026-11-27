@@ -1,0 +1,28 @@
+{"event": "step_started", "step_id": "feature-1-registration-toggle", "type": "workflow", "timestamp": "2026-11-27T14:46:39.430747+00:00"}
+{"event": "step_started", "step_id": "specify", "type": "command", "execution_path": [0, "workflow", 0], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:46:39.455812+00:00"}
+{"event": "step_completed", "step_id": "specify", "status": "completed", "execution_path": [0, "workflow", 0], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:47:11.357392+00:00"}
+{"event": "step_started", "step_id": "plan", "type": "command", "execution_path": [0, "workflow", 1], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:47:11.361342+00:00"}
+{"event": "step_completed", "step_id": "plan", "status": "completed", "execution_path": [0, "workflow", 1], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:48:18.831662+00:00"}
+{"event": "step_started", "step_id": "tasks", "type": "command", "execution_path": [0, "workflow", 2], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:48:18.835714+00:00"}
+{"event": "step_completed", "step_id": "tasks", "status": "completed", "execution_path": [0, "workflow", 2], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:48:55.113414+00:00"}
+{"event": "step_started", "step_id": "convergence-loop", "type": "do-while", "execution_path": [0, "workflow", 3], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:48:55.117415+00:00"}
+{"event": "step_completed", "step_id": "convergence-loop", "status": "completed", "execution_path": [0, "workflow", 3], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:48:55.122921+00:00"}
+{"event": "step_started", "step_id": "implement", "type": "command", "execution_path": [0, "workflow", 3, 0, 0], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:48:55.126935+00:00"}
+{"event": "step_completed", "step_id": "implement", "status": "completed", "execution_path": [0, "workflow", 3, 0, 0], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:53:00.732687+00:00"}
+{"event": "step_started", "step_id": "converge", "type": "command", "execution_path": [0, "workflow", 3, 0, 1], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:53:00.737547+00:00"}
+{"event": "step_completed", "step_id": "converge", "status": "completed", "execution_path": [0, "workflow", 3, 0, 1], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:53:36.185241+00:00"}
+{"event": "step_started", "step_id": "check-tasks", "type": "shell", "execution_path": [0, "workflow", 3, 0, 2], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:53:36.190243+00:00"}
+{"event": "step_completed", "step_id": "check-tasks", "status": "completed", "execution_path": [0, "workflow", 3, 0, 2], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:53:36.347622+00:00"}
+{"event": "step_started", "step_id": "convergence-loop:implement:1", "type": "command", "execution_path": [0, "workflow", 3, 1, 0], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:53:36.358660+00:00"}
+{"event": "step_completed", "step_id": "convergence-loop:implement:1", "status": "completed", "execution_path": [0, "workflow", 3, 1, 0], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:54:10.204141+00:00"}
+{"event": "step_started", "step_id": "convergence-loop:converge:1", "type": "command", "execution_path": [0, "workflow", 3, 1, 1], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:54:10.210156+00:00"}
+{"event": "step_completed", "step_id": "convergence-loop:converge:1", "status": "completed", "execution_path": [0, "workflow", 3, 1, 1], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:54:35.055314+00:00"}
+{"event": "step_started", "step_id": "convergence-loop:check-tasks:1", "type": "shell", "execution_path": [0, "workflow", 3, 1, 2], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:54:35.060316+00:00"}
+{"event": "step_completed", "step_id": "convergence-loop:check-tasks:1", "status": "completed", "execution_path": [0, "workflow", 3, 1, 2], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:54:35.159102+00:00"}
+{"event": "step_started", "step_id": "convergence-loop:implement:2", "type": "command", "execution_path": [0, "workflow", 3, 2, 0], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:54:35.170242+00:00"}
+{"event": "step_completed", "step_id": "convergence-loop:implement:2", "status": "completed", "execution_path": [0, "workflow", 3, 2, 0], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:55:10.603979+00:00"}
+{"event": "step_started", "step_id": "convergence-loop:converge:2", "type": "command", "execution_path": [0, "workflow", 3, 2, 1], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:55:10.610978+00:00"}
+{"event": "step_completed", "step_id": "convergence-loop:converge:2", "status": "completed", "execution_path": [0, "workflow", 3, 2, 1], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:55:51.518871+00:00"}
+{"event": "step_started", "step_id": "convergence-loop:check-tasks:2", "type": "shell", "execution_path": [0, "workflow", 3, 2, 2], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:55:51.523377+00:00"}
+{"event": "step_completed", "step_id": "convergence-loop:check-tasks:2", "status": "completed", "execution_path": [0, "workflow", 3, 2, 2], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:55:51.684535+00:00"}
+{"event": "step_started", "step_id": "git-commit", "type": "shell", "execution_path": [0, "workflow", 4], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:55:51.702644+00:00"}

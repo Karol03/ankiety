@@ -8,6 +8,22 @@
       "source": "bundled",
       "installed_at": "2026-11-27T09:18:47.998193+00:00",
       "updated_at": "2026-11-27T09:18:47.998193+00:00"
+    },
+    "feature-converge": {
+      "name": "Feature Converge Loop",
+      "version": "1.0.0",
+      "description": "Cykl specify -> plan -> tasks, p\u0119tla implement -> converge oraz commit na Windows",
+      "source": "tmp-workflows\\feature-converge.yml",
+      "installed_at": "2026-11-27T14:40:57.725423+00:00",
+      "updated_at": "2026-11-27T14:42:12.338964+00:00"
+    },
+    "batch-features": {
+      "name": "Batch 5 Features",
+      "version": "1.0.0",
+      "description": "Sekwencyjna implementacja 5 funkcjonalno\u015bci z p\u0119tl\u0105 converge",
+      "source": "tmp-workflows\\batch-features.yml",
+      "installed_at": "2026-11-27T14:43:38.324816+00:00",
+      "updated_at": "2026-11-27T14:43:38.324816+00:00"
     }
   }
 }

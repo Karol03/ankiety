@@ -78,3 +78,32 @@ test("participant sees authentication errors", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("Invalid credentials")).toBeVisible();
 });
+
+test("closed registration shows the message and blocks sign-up", async ({ page }) => {
+  const message = "We don't want you here. Get out of here.";
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Authentication required" } }));
+  await page.route("**/api/auth/registration-status", async (route) => route.fulfill({ json: { open: false, open_until: null, message } }));
+  await page.goto("/");
+  await expect(page.getByText(message)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create an account" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
+});
+
+test("form loaded while open shows the closed message when submit is refused", async ({ page }) => {
+  const message = "We don't want you here. Get out of here.";
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Authentication required" } }));
+  await page.route("**/api/auth/registration-status", async (route) => route.fulfill({ json: { open: true, open_until: null, message: null } }));
+  await page.route("**/api/auth/register", async (route) => route.fulfill({
+    status: 403,
+    json: { code: "registration_closed", message, field_errors: {} },
+  }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Create an account" }).click();
+  await page.getByLabel("Identifier").fill("new@example.test");
+  await page.getByLabel("Password").fill("Password123!");
+  await page.getByRole("button", { name: "Register" }).click();
+  await expect(page.getByRole("alert")).toHaveText(message);
+  await expect(page.getByRole("button", { name: "Register" })).toBeDisabled();
+});

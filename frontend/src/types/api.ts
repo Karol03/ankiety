@@ -118,3 +118,7 @@ export type ParticipantRemoval = {
   status: "removed" | "already_removed";
   deleted_response_count: number;
 };
+
+export type RegistrationAdminState = { enabled: boolean; open: boolean; open_until: string | null };
+export type RegistrationUpdate = { enabled: boolean; duration_minutes?: number | null };
+export type RegistrationStatus = { open: boolean; open_until: string | null; message: string | null };

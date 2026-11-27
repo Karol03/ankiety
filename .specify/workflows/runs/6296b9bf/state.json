@@ -1,0 +1,72 @@
+{
+  "run_id": "6296b9bf",
+  "workflow_id": "batch-features",
+  "installed_workflow_id": "batch-features",
+  "installed_registry_root": null,
+  "status": "failed",
+  "current_step_index": 0,
+  "current_step_id": "feature-1-registration-toggle",
+  "step_results": {
+    "feature-1-registration-toggle": {
+      "type": "workflow",
+      "integration": null,
+      "model": null,
+      "options": {},
+      "input": {},
+      "output": {
+        "workflow": "feature-converge",
+        "status": "failed",
+        "error": "Required input 'spec' not provided."
+      },
+      "status": "failed",
+      "error": "Required input 'spec' not provided."
+    }
+  },
+  "workflow_dir": "C:\\Users\\karol\\OneDrive\\Desktop\\appka-ankieta\\pers-ankieta\\.specify\\workflows\\batch-features",
+  "created_at": "2026-11-27T14:44:04.456626+00:00",
+  "updated_at": "2026-11-27T14:44:04.518537+00:00",
+  "error": "Required input 'spec' not provided.",
+  "inputs": {},
+  "execution": {
+    "version": 2,
+    "sequence": {
+      "source": "- id: feature-1-registration-toggle\n  type: workflow\n  workflow: feature-converge\n  inputs:\n    spec: The admin can enable or disable registration via the panel.\n    tech_plan: 'The admin panel includes a button that allows for enabling or disabling\n      user registration. The admin can also specify a duration for which new account\n      registration should remain open (e.g., 2 hours), after which it will automatically\n      close again. When registration is disabled, users receive the following message:\n      \"We don''t want you here. Get out of here.\"\n\n      '\n- id: feature-2-python-response-script\n  type: workflow\n  workflow: feature-converge\n  inputs:\n    spec: An admin can add a short Python script to a given response.\n    tech_plan: 'When any user submits their response that has a script attached to\n      it, the script is executed, with the response passed as a parameter.\n\n      '\n- id: feature-3-numeric-field-units\n  type: workflow\n  workflow: feature-converge\n  inputs:\n    spec: A numeric field can have a variable unit and range.\n    tech_plan: \"For a numeric field, the user can define the field range <min,max>.\\\n      \\ Specifying units in brackets after a comma\\u2014for example, [seconds, minutes]\\u2014\\\n      allows the user to change the unit. This option should not be explicitly highlighted\\\n      \\ in the user interface; the unit is displayed as plain text\\u2014without a\\\n      \\ border or a distinct color\\u2014with only a drop-down indicator visible.\\n\"\n- id: feature-4-registration-validation\n  type: workflow\n  workflow: feature-converge\n  inputs:\n    spec: During registration, the required fields are name, email, and password.\n      Logging in is done using your email and password.\n    tech_plan: \"The user provides a name, a username, and a password. The name consists\\\n      \\ of a sequence of letters and is validated using the Python names-dataset library.\\\n      \\ If the name already exists, the user cannot create an account; a message stating\\\n      \\ \\\"This name already exists\\\" is displayed. The password is checked using python\\\n      \\ zxcvbn library. If the score is 0\\u20131, the message \\\"The provided password\\\n      \\ is already in use\\\" appears, and user can't set it.\\n\"\n- id: feature-5-polish-translation\n  type: workflow\n  workflow: feature-converge\n  inputs:\n    spec: Complete translation of the visible part of the interface into Polish\n    tech_plan: 'All forms and data visible on the website must be in Polish.\n\n      '\n",
+      "nodes": [
+        {
+          "phase": "blocked",
+          "active": false,
+          "result": {
+            "type": "workflow",
+            "integration": null,
+            "model": null,
+            "options": {},
+            "input": {},
+            "output": {
+              "workflow": "feature-converge",
+              "status": "failed",
+              "error": "Required input 'spec' not provided."
+            },
+            "status": "failed",
+            "error": "Required input 'spec' not provided."
+          },
+          "outcome": "failed",
+          "error": "Required input 'spec' not provided."
+        },
+        {
+          "phase": "ready"
+        },
+        {
+          "phase": "ready"
+        },
+        {
+          "phase": "ready"
+        },
+        {
+          "phase": "ready"
+        }
+      ]
+    },
+    "offset": 0,
+    "initial": {}
+  }
+}

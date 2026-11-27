@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getStatisticsConfiguration, saveStatisticsConfiguration } from "../../services/adminClient";
+import RegistrationControl from "../../components/admin/RegistrationControl";
 import type { StatisticsConfiguration } from "../../types/api";
 
 export default function AdminConfigurationPage() {
@@ -31,7 +32,9 @@ export default function AdminConfigurationPage() {
     }
   }
 
-  return <section className="card">
+  return <>
+  <RegistrationControl />
+  <section className="card">
     <p className="eyebrow">Statistics configuration</p>
     <h2>Select fields for the presentation</h2>
     <p className="caption">Enter the configured question IDs to include. Compilation rules can be extended without changing collected responses.</p>
@@ -43,5 +46,6 @@ export default function AdminConfigurationPage() {
     </fieldset>}
     {message && <p className="status">{message}</p>}
     {error && <p className="error">{error}</p>}
-  </section>;
+  </section>
+  </>;
 }

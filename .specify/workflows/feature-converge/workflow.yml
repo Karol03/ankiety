@@ -1,5 +1,10 @@
-name: feature-converge
-description: Wykonuje pełny cykl specify -> plan -> tasks, pętlę implement -> converge oraz tworzy commit po zakończeniu
+schema_version: "1.0"
+workflow:
+  id: feature-converge
+  name: Feature Converge Loop
+  version: "1.0.0"
+  description: Cykl specify -> plan -> tasks, pętla implement -> converge oraz commit na Windows
+  integration: copilot
 
 inputs:
   spec:
@@ -8,62 +13,45 @@ inputs:
   tech_plan:
     type: string
     required: true
-  integration:
-    type: string
-    default: "auto"
-  max_iterations:
-    type: integer
-    default: 10
 
 steps:
   - id: specify
     command: speckit.specify
-    integration: "{{ inputs.integration }}"
     input:
       args: "{{ inputs.spec }}"
 
   - id: plan
     command: speckit.plan
-    integration: "{{ inputs.integration }}"
     input:
       args: "{{ inputs.tech_plan }}"
 
   - id: tasks
     command: speckit.tasks
-    integration: "{{ inputs.integration }}"
 
   - id: convergence-loop
     type: do-while
-    max_iterations: "{{ inputs.max_iterations }}"
+    max_iterations: 10
     condition: "{{ steps.check-tasks.output.stdout == 'PENDING' }}"
     steps:
       - id: implement
         command: speckit.implement
-        integration: "{{ inputs.integration }}"
 
       - id: converge
         command: speckit.converge
-        integration: "{{ inputs.integration }}"
 
       - id: check-tasks
         type: shell
-        run: |
-          LATEST_TASKS=$(ls -t specs/*/tasks.md 2>/dev/null | head -n 1)
-          if [ -z "$LATEST_TASKS" ]; then
-            echo "CONVERGED"
-          elif grep -q "\- \[ \]" "$LATEST_TASKS"; then
-            echo "PENDING"
-          else
-            echo "CONVERGED"
-          fi
+        run: >
+          python -c "import glob, os; files = glob.glob('specs/*/tasks.md');
+          latest = max(files, key=os.path.getmtime) if files else '';
+          content = open(latest, encoding='utf-8').read() if latest else '';
+          print('PENDING' if '- [ ]' in content else 'CONVERGED', end='')"
 
   - id: git-commit
     type: shell
-    run: |
-      LATEST_SPEC_DIR=$(ls -td specs/*/ 2>/dev/null | head -n 1 | xargs basename)
-      git add -A
-      if ! git diff --cached --quiet; then
-        git commit -m "feat(${LATEST_SPEC_DIR:-spec}): implement and converge feature"
-      else
-        echo "Brak zmian do zacommitowania"
-      fi
+    run: >
+      python -c "import glob, os, subprocess; dirs = glob.glob('specs/*/');
+      latest = os.path.basename(os.path.normpath(max(dirs, key=os.path.getmtime))) if dirs else 'spec';
+      subprocess.run(['git', 'add', '-A'], check=True);
+      res = subprocess.run(['git', 'diff', '--cached', '--quiet']);
+      subprocess.run(['git', 'commit', '-m', f'feat({latest}): implement and converge feature']) if res.returncode != 0 else print('No changes')"

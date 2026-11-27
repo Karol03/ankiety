@@ -1,21 +1,16 @@
-name: batch-features
-description: Sekwencyjna implementacja 5 funkcjonalności z pętlą converge
-
-inputs:
-  integration:
-    type: string
-    default: "auto"
-  max_iterations_per_feature:
-    type: integer
-    default: 6
+schema_version: "1.0"
+workflow:
+  id: batch-features
+  name: Batch 5 Features
+  version: "1.0.0"
+  description: Sekwencyjna implementacja 5 funkcjonalności z pętlą converge
+  integration: copilot
 
 steps:
   - id: feature-1-registration-toggle
     type: workflow
     workflow: feature-converge
-    inputs:
-      integration: "{{ inputs.integration }}"
-      max_iterations: "{{ inputs.max_iterations_per_feature }}"
+    input:
       spec: "The admin can enable or disable registration via the panel."
       tech_plan: >
         The admin panel includes a button that allows for enabling or disabling user registration.
@@ -26,9 +21,7 @@ steps:
   - id: feature-2-python-response-script
     type: workflow
     workflow: feature-converge
-    inputs:
-      integration: "{{ inputs.integration }}"
-      max_iterations: "{{ inputs.max_iterations_per_feature }}"
+    input:
       spec: "An admin can add a short Python script to a given response."
       tech_plan: >
         When any user submits their response that has a script attached to it, the script is executed,
@@ -37,9 +30,7 @@ steps:
   - id: feature-3-numeric-field-units
     type: workflow
     workflow: feature-converge
-    inputs:
-      integration: "{{ inputs.integration }}"
-      max_iterations: "{{ inputs.max_iterations_per_feature }}"
+    input:
       spec: "A numeric field can have a variable unit and range."
       tech_plan: >
         For a numeric field, the user can define the field range <min,max>. Specifying units in
@@ -50,9 +41,7 @@ steps:
   - id: feature-4-registration-validation
     type: workflow
     workflow: feature-converge
-    inputs:
-      integration: "{{ inputs.integration }}"
-      max_iterations: "{{ inputs.max_iterations_per_feature }}"
+    input:
       spec: "During registration, the required fields are name, email, and password. Logging in is done using your email and password."
       tech_plan: >
         The user provides a name, a username, and a password. The name consists of a sequence of letters
@@ -64,9 +53,7 @@ steps:
   - id: feature-5-polish-translation
     type: workflow
     workflow: feature-converge
-    inputs:
-      integration: "{{ inputs.integration }}"
-      max_iterations: "{{ inputs.max_iterations_per_feature }}"
+    input:
       spec: "Complete translation of the visible part of the interface into Polish"
       tech_plan: >
         All forms and data visible on the website must be in Polish.

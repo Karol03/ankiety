@@ -5,7 +5,7 @@ import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import SurveyPage from "./pages/survey/SurveyPage";
 import AdminPanelPage from "./pages/admin/AdminPanelPage";
-import { ensureAuthCsrf, login, logout, me, register } from "./services/authClient";
+import { ensureAuthCsrf, getRegistrationStatus, login, logout, me, register } from "./services/authClient";
 import type { Account, Progress } from "./types/api";
 
 export function isPanelRoute(pathname: string) {
@@ -17,9 +17,13 @@ export default function App() {
   const [next, setNext] = useState<Progress | null>(null);
   const [registering, setRegistering] = useState(false);
   const [admin, setAdmin] = useState(false);
+  const [closedMessage, setClosedMessage] = useState<string | null>(null);
 
   useEffect(() => {
     ensureAuthCsrf().then(() => me()).then((state) => { setAccount(state.account); setNext(state.next); }).catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    getRegistrationStatus().then((status) => setClosedMessage(status.open ? null : status.message)).catch(() => undefined);
   }, []);
   async function signIn(identifier: string, password: string) {
     const state = await login(identifier, password); setAccount(state.account); setNext(state.next);
@@ -29,7 +33,7 @@ export default function App() {
   }
   async function signOut() { await logout(); setAccount(null); setNext(null); }
   const panelRoute = isPanelRoute(window.location.pathname);
-  const authenticationFlow = registering ? <RegisterPage onRegister={signUp} onBack={() => setRegistering(false)} /> : <LoginPage onLogin={signIn} onRegister={() => setRegistering(true)} />;
+  const authenticationFlow = registering ? <RegisterPage onRegister={signUp} onBack={() => setRegistering(false)} closedMessage={closedMessage} onClosed={setClosedMessage} /> : <LoginPage onLogin={signIn} onRegister={() => setRegistering(true)} registrationClosedMessage={closedMessage} />;
   if (!account) return panelRoute ? authenticationFlow : <MobileOnlyGuard>{authenticationFlow}</MobileOnlyGuard>;
   return <AppShell account={account} onLogout={signOut}>
     {account.role === "administrator" ? (

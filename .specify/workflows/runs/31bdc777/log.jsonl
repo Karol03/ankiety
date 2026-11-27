@@ -1,0 +1,7 @@
+{"event": "step_started", "step_id": "feature-1-registration-toggle", "type": "workflow", "timestamp": "2026-11-27T14:45:17.510298+00:00"}
+{"event": "step_started", "step_id": "specify", "type": "command", "execution_path": [0, "workflow", 0], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:45:17.529833+00:00"}
+{"event": "step_completed", "step_id": "specify", "status": "failed", "execution_path": [0, "workflow", 0], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:45:18.586878+00:00"}
+{"event": "step_failed", "step_id": "specify", "error": "Command exited with code 1", "execution_path": [0, "workflow", 0], "workflow_id": "feature-converge", "timestamp": "2026-11-27T14:45:18.586878+00:00"}
+{"event": "step_completed", "step_id": "feature-1-registration-toggle", "status": "failed", "timestamp": "2026-11-27T14:45:18.592662+00:00"}
+{"event": "step_failed", "step_id": "feature-1-registration-toggle", "error": "Command exited with code 1", "timestamp": "2026-11-27T14:45:18.593169+00:00"}
+{"event": "workflow_finished", "status": "failed", "timestamp": "2026-11-27T14:45:18.598176+00:00"}

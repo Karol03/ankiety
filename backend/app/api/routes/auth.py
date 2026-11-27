@@ -3,6 +3,10 @@ import secrets
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response, status
 
 from app.api.dependencies import current_session, require_csrf
+from app.api.errors import APIError
+from app.schemas.registration import RegistrationStatusResponse
+from app.services import registration_service
+from app.services.registration_service import REGISTRATION_CLOSED_MESSAGE, RegistrationClosedError
 from app.auth.service import COOKIE_SECURE
 from app.schemas.auth import AccountResponse, AuthResponse, Credentials
 from app.services.account_service import create_participant
@@ -46,10 +50,17 @@ def require_auth_csrf(
         raise HTTPException(status_code=403, detail="CSRF validation failed")
 
 
+@router.get("/registration-status", response_model=RegistrationStatusResponse)
+def registration_status() -> dict:
+    return registration_service.status()
+
+
 @router.post("/register", response_model=AccountResponse, status_code=status.HTTP_201_CREATED)
 def register(credentials: Credentials, _: None = Depends(require_auth_csrf)) -> dict:
     try:
         return create_participant(credentials.identifier, credentials.password)
+    except RegistrationClosedError as exc:
+        raise APIError(403, "registration_closed", REGISTRATION_CLOSED_MESSAGE) from exc
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 

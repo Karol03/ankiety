@@ -86,3 +86,40 @@ def test_admin_rejects_ambiguous_list_choose_options(client):
         },
     )
     assert response.status_code == 422
+
+
+def _admin_csrf(client):
+    login = client.post(
+        "/api/auth/login",
+        json={"identifier": "admin@test.local", "password": "Password123!"},
+        headers=auth_headers(client),
+    )
+    return {"X-CSRF-Token": login.cookies.get("survey_csrf")}
+
+
+def test_registration_requires_admin(client):
+    assert client.get("/api/admin/registration").status_code == 401
+    client.post("/api/auth/register", json={"identifier": "p@test.local", "password": "Password123!"}, headers=auth_headers(client))
+    login = client.post("/api/auth/login", json={"identifier": "p@test.local", "password": "Password123!"}, headers=auth_headers(client))
+    csrf = {"X-CSRF-Token": login.cookies.get("survey_csrf")}
+    assert client.get("/api/admin/registration").status_code == 403
+    assert client.put("/api/admin/registration", json={"enabled": False}, headers=csrf).status_code == 403
+    assert client.get("/api/auth/registration-status").json()["open"] is True
+
+
+def test_admin_registration_toggle_persists_and_validates(client):
+    csrf = _admin_csrf(client)
+    assert client.get("/api/admin/registration").json() == {"enabled": True, "open": True, "open_until": None}
+    assert client.put("/api/admin/registration", json={"enabled": False}).status_code == 403
+    assert client.put("/api/admin/registration", json={"enabled": False, "duration_minutes": 5}, headers=csrf).status_code == 422
+    assert client.put("/api/admin/registration", json={"enabled": True, "duration_minutes": 10081}, headers=csrf).status_code == 422
+    assert client.put("/api/admin/registration", json={"enabled": True, "duration_minutes": 0}, headers=csrf).status_code == 422
+    assert client.get("/api/admin/registration").json()["open"] is True
+
+    closed = client.put("/api/admin/registration", json={"enabled": False}, headers=csrf)
+    assert closed.status_code == 200
+    assert closed.json() == {"enabled": False, "open": False, "open_until": None}
+    assert client.get("/api/admin/registration").json()["open"] is False
+
+    timed = client.put("/api/admin/registration", json={"enabled": True, "duration_minutes": 30}, headers=csrf).json()
+    assert timed["open"] is True and timed["open_until"]
