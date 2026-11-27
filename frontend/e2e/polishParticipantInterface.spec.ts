@@ -41,7 +41,7 @@ test.describe("polski interfejs uczestnika", () => {
       },
     }));
     await page.goto("/");
-    await page.getByLabel("E-mail", { exact: true }).fill("guest");
+    await page.getByLabel("E-mail", { exact: true }).fill("guest@example.test");
     await page.getByLabel("Hasło").fill("Hasło123!");
     await page.getByRole("button", { name: "Zaloguj się" }).click();
     await page.getByRole("button", { name: "Następne" }).click();

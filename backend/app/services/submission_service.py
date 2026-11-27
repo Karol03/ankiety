@@ -51,7 +51,7 @@ def submit_page(participant_id: str, page_id: str, payload: dict) -> dict:
             if value is not None:
                 validate_response(json.loads(question["response_format"]), value)
         if existing is not None:
-            # A reopened page: add the missing answers to the same submission.
+            # Later questions of the same page: add the answer to the submission.
             submission_id = existing["id"]
             db.execute(
                 """UPDATE page_submissions

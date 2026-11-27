@@ -12,10 +12,12 @@ export default function SurveyPage({ initial }: { initial: Progress }) {
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [error, setError] = useState("");
   const [locked, setLocked] = useState(false);
+  // Bumped after every answer: the next question is often on the same page.
+  const [step, setStep] = useState(0);
 
   useEffect(() => {
     if (destination.page_id) getPage(destination.page_id).then(setPage).catch((e) => setError(e.message));
-  }, [destination.page_id]);
+  }, [destination.page_id, step]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -40,6 +42,7 @@ export default function SurveyPage({ initial }: { initial: Progress }) {
       );
       setAnswers({});
       setPage(null);
+      setStep((value) => value + 1);
       setLocked(false);
     } catch (e) {
       setLocked(false);
@@ -63,8 +66,13 @@ export default function SurveyPage({ initial }: { initial: Progress }) {
     <main className="card survey-card">
       <div className="page-intro">
         <span className="eyebrow">{pl.survey.guestQuestionnaire}</span>
-        <p className="caption">{pl.survey.page} {page.position} z {destination.total_pages}</p>
-        <h1>{page.title}</h1>
+        {page.question_number != null && page.total_questions ? <>
+          <p className="caption">{pl.survey.question} {page.question_number} z {page.total_questions}</p>
+          <div className="survey-progress" role="progressbar" aria-label={pl.survey.progress}
+            aria-valuemin={0} aria-valuemax={page.total_questions} aria-valuenow={page.question_number - 1}>
+            <span style={{ width: `${((page.question_number - 1) / page.total_questions) * 100}%` }} />
+          </div>
+        </> : null}
       </div>
       <form noValidate onSubmit={submit}>
         {page.questions.map((question) => (

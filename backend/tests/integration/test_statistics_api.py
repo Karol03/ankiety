@@ -55,6 +55,10 @@ def test_statistics_aggregate_incomplete_and_revisioned_responses(client):
     submission_id = str(uuid.uuid4())
     with connection.transaction(immediate=True) as db:
         db.execute(
+            """INSERT INTO survey_questions (id, page_id, position, prompt, response_format, required, revision)
+               VALUES ('unanswered-q', 'page-2', 1, 'Later', '{"kind":"text"}', 0, 1)"""
+        )
+        db.execute(
             """INSERT INTO accounts (id, identifier, password_hash, role, created_at)
                VALUES (?, ?, ?, 'participant', datetime('now'))""",
             (participant_id, "guest@test.local", hash_password("Correct-Horse-Battery-9")),

@@ -310,8 +310,14 @@ export interface components {
             page_id?: string | null;
             /** Page Position */
             page_position?: number | null;
+            /** Question Id */
+            question_id?: string | null;
             /** Total Pages */
             total_pages: number;
+            /** Total Questions */
+            total_questions?: number | null;
+            /** Answered Questions */
+            answered_questions?: number | null;
         };
         /** QuestionCreate */
         QuestionCreate: {
@@ -361,6 +367,10 @@ export interface components {
             title: string;
             /** Revision */
             revision: number;
+            /** Question Number */
+            question_number?: number | null;
+            /** Total Questions */
+            total_questions?: number | null;
             /** Questions */
             questions: components["schemas"]["QuestionResponse"][];
         };

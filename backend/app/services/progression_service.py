@@ -6,22 +6,15 @@ import sqlite3
 from app.db.connection import get_connection
 
 
-# A page is still to do when the participant has not submitted it, or when an
-# administrator cleared some of its answers (the submission is "reopened") and
-# an active question on it has no answer yet.
-_PENDING_PAGE = """
-    p.active = 1 AND (
-      NOT EXISTS (
-        SELECT 1 FROM page_submissions s WHERE s.participant_id = :participant AND s.page_id = p.id
-      )
-      OR EXISTS (
-        SELECT 1 FROM page_submissions s
-        JOIN survey_questions q ON q.page_id = p.id AND q.active = 1
-        WHERE s.participant_id = :participant AND s.page_id = p.id AND s.reopened_at IS NOT NULL
-          AND NOT EXISTS (
-            SELECT 1 FROM response_snapshots rs WHERE rs.submission_id = s.id AND rs.question_id = q.id
-          )
-      )
+# Participants answer one question at a time, in survey order (page position,
+# then question position). Pages are only storage: an answer is kept on the
+# participant's submission for the question's page. A question is answered
+# once the participant has a response row for it.
+_UNANSWERED = """
+    q.active = 1 AND NOT EXISTS (
+      SELECT 1 FROM response_snapshots rs
+      JOIN page_submissions s ON s.id = rs.submission_id
+      WHERE s.participant_id = :participant AND rs.question_id = q.id
     )"""
 
 
@@ -31,46 +24,50 @@ def current_progress(participant_id: str, db: sqlite3.Connection | None = None) 
     connection = db or get_connection()
     try:
         row = connection.execute(
-            f"""SELECT p.id, p.position, p.title, p.revision
-                FROM survey_pages p
-                WHERE {_PENDING_PAGE}
-                ORDER BY p.position LIMIT 1""",
+            f"""SELECT q.id AS question_id, p.id AS page_id, p.position AS page_position
+                FROM survey_questions q JOIN survey_pages p ON p.id = q.page_id
+                WHERE p.active = 1 AND {_UNANSWERED}
+                ORDER BY p.position, q.position LIMIT 1""",
             {"participant": participant_id},
         ).fetchone()
-        total = connection.execute("SELECT COUNT(*) AS count FROM survey_pages WHERE active = 1").fetchone()["count"]
+        counts = connection.execute(
+            f"""SELECT COUNT(*) AS total,
+                       SUM(CASE WHEN {_UNANSWERED} THEN 0 ELSE 1 END) AS answered
+                FROM survey_questions q JOIN survey_pages p ON p.id = q.page_id
+                WHERE p.active = 1 AND q.active = 1""",
+            {"participant": participant_id},
+        ).fetchone()
+        pages = connection.execute("SELECT COUNT(*) AS count FROM survey_pages WHERE active = 1").fetchone()["count"]
     finally:
         if db is None:
             connection.close()
+    total, answered = counts["total"], counts["answered"] or 0
+    progress = {"total_pages": pages, "total_questions": total, "answered_questions": answered}
     if not row:
-        return {"status": "completed", "total_pages": total}
+        return {"status": "completed", **progress}
     return {
         "status": "in_progress",
-        "page_id": row["id"],
-        "page_position": row["position"],
-        "total_pages": total,
+        "page_id": row["page_id"],
+        "page_position": row["page_position"],
+        "question_id": row["question_id"],
+        **progress,
     }
 
 
 def pending_questions(db: sqlite3.Connection, participant_id: str, page_id: str) -> tuple[sqlite3.Row | None, list[sqlite3.Row]]:
-    """The participant's existing submission for the page (if reopened) and
-    the active questions on it that still need an answer."""
+    """The participant's submission for the page (if any) and the single
+    question on it they have to answer next (empty when none is left)."""
     submission = db.execute(
         "SELECT * FROM page_submissions WHERE participant_id = ? AND page_id = ?",
         (participant_id, page_id),
     ).fetchone()
-    questions = db.execute(
-        "SELECT * FROM survey_questions WHERE page_id = ? AND active = 1 ORDER BY position",
-        (page_id,),
-    ).fetchall()
-    if submission is not None:
-        answered = {
-            row["question_id"]
-            for row in db.execute(
-                "SELECT question_id FROM response_snapshots WHERE submission_id = ?", (submission["id"],)
-            ).fetchall()
-        }
-        questions = [question for question in questions if question["id"] not in answered]
-    return submission, questions
+    question = db.execute(
+        f"""SELECT q.* FROM survey_questions q
+            WHERE q.page_id = :page AND {_UNANSWERED}
+            ORDER BY q.position LIMIT 1""",
+        {"page": page_id, "participant": participant_id},
+    ).fetchone()
+    return submission, [question] if question else []
 
 
 def page_for_participant(participant_id: str, page_id: str) -> dict:
@@ -85,6 +82,8 @@ def page_for_participant(participant_id: str, page_id: str) -> dict:
         "position": page["position"],
         "title": page["title"],
         "revision": page["revision"],
+        "question_number": progress["answered_questions"] + 1,
+        "total_questions": progress["total_questions"],
         "questions": [
             {
                 "id": q["id"],

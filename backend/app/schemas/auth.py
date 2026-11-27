@@ -31,7 +31,10 @@ class ProgressResponse(BaseModel):
     status: str
     page_id: str | None = None
     page_position: int | None = None
+    question_id: str | None = None
     total_pages: int
+    total_questions: int | None = None
+    answered_questions: int | None = None
 
 
 class AuthResponse(BaseModel):

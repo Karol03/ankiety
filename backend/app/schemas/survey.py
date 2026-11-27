@@ -119,6 +119,9 @@ class SurveyPageResponse(BaseModel):
     position: int
     title: str
     revision: int
+    # One question per screen: ``questions`` holds just the current question.
+    question_number: int | None = None
+    total_questions: int | None = None
     questions: list[QuestionResponse]
 
 

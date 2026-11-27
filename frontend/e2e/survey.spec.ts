@@ -1,4 +1,4 @@
-﻿import { test, expect } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 
 test("participant sees mobile survey entry point", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -12,39 +12,50 @@ test("participant panel explains desktop viewport restriction", async ({ page })
   await expect(page.getByText("Panel uczestnika jest dostępny wyłącznie na urządzeniach mobilnych.")).toBeVisible();
 });
 
-test("participant must answer required configured formats before advancing", async ({ page }) => {
+test("participant answers one question per screen and cannot go back", async ({ page }) => {
   await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
   await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Uwierzytelnienie jest wymagane" } }));
   await page.route("**/api/auth/login", async (route) => route.fulfill({
-    json: { account: { id: "p1", identifier: "p@example.test", role: "participant" }, next: { status: "in_progress", page_id: "page-1", total_pages: 2 } },
+    json: { account: { id: "p1", identifier: "p@example.test", role: "participant" }, next: { status: "in_progress", page_id: "page-1", total_pages: 1 } },
   }));
+  const questions = [
+    { id: "number", position: 1, prompt: "Age", response_format: { kind: "number" }, required: true, revision: 1 },
+    { id: "choice", position: 2, prompt: "Choice", response_format: { kind: "choice", options: ["Yes", "No"] }, required: true, revision: 1 },
+  ];
+  let current = 0;
+  const submitted: unknown[] = [];
   await page.route("**/api/survey/pages/page-1", async (route) => route.fulfill({
-    json: {
-      id: "page-1", position: 1, title: "First page", revision: 1,
-      questions: [
-        { id: "number", position: 1, prompt: "Age", response_format: { kind: "number" }, required: true, revision: 1 },
-        { id: "choice", position: 2, prompt: "Choice", response_format: { kind: "choice", options: ["Yes", "No"] }, required: true, revision: 1 },
-      ],
-    },
+    json: { id: "page-1", position: 1, title: "About you", revision: 1, question_number: current + 1, total_questions: 2, questions: [questions[current]] },
   }));
-  await page.route("**/api/survey/pages/page-1/submissions", async (route) => route.fulfill({
-    status: 201,
-    json: { submission_id: "s1", submitted_page_id: "page-1", next: { kind: "completed" } },
-  }));
+  await page.route("**/api/survey/pages/page-1/submissions", async (route) => {
+    submitted.push(route.request().postDataJSON().responses);
+    current += 1;
+    await route.fulfill({
+      status: 201,
+      json: { submission_id: "s1", submitted_page_id: "page-1", next: current < questions.length ? { kind: "survey_page", page_id: "page-1" } : { kind: "completed" } },
+    });
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByLabel("E-mail", { exact: true }).fill("p@example.test");
   await page.getByLabel("Hasło").fill("Hasło123!");
   await page.getByRole("button", { name: "Zaloguj się" }).click();
-  await expect(page.getByText("Ankieta dla gości")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "First page" })).toBeVisible();
+
+  await expect(page.getByText("Pytanie 1 z 2")).toBeVisible();
+  await expect(page.getByText("About you")).toHaveCount(0);
+  await expect(page.getByLabel("Choice")).toHaveCount(0);
   await page.getByRole("button", { name: "Następne" }).click();
   await expect(page.getByText("Odpowiedź jest wymagana dla: Age")).toBeVisible();
   await page.getByLabel("Age").fill("42");
+  await page.getByRole("button", { name: "Następne" }).click();
+
+  await expect(page.getByText("Pytanie 2 z 2")).toBeVisible();
+  await expect(page.getByLabel("Age")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Wstecz|Poprzednie/ })).toHaveCount(0);
   await page.getByLabel("Choice").selectOption("Yes");
   await page.getByRole("button", { name: "Następne" }).click();
   await expect(page.getByRole("heading", { name: "Dziękujemy za zaangażowanie" })).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("Twoja opinia jest nam równie bliska, co wszystkie pozostałe.");
+  expect(submitted).toEqual([[{ question_id: "number", value: 42 }], [{ question_id: "choice", value: "Yes" }]]);
 });
 
 test("participant can search and select one list-choose option", async ({ page }) => {

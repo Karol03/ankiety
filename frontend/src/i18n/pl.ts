@@ -24,7 +24,8 @@ export const pl = {
   },
   survey: {
     guestQuestionnaire: "Ankieta dla gości",
-    page: "Strona",
+    question: "Pytanie",
+    progress: "Postęp ankiety",
     chooseAnswer: "Wybierz odpowiedź",
     searchOptions: "Szukaj opcji",
     noMatchingOptions: "Brak pasujących opcji.",

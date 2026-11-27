@@ -44,6 +44,21 @@ def client(tmp_path, monkeypatch):
         yield test_client
 
 
+def answer(client: TestClient, headers: dict[str, str], question_id: str, value, page_id: str = "page-1"):
+    """Answer the participant's current question (one question per screen)."""
+    page = client.get(f"/api/survey/pages/{page_id}", headers=headers).json()
+    assert page["questions"][0]["id"] == question_id, page
+    return client.post(
+        f"/api/survey/pages/{page_id}/submissions",
+        json={
+            "page_revision": page["revision"],
+            "idempotency_key": str(uuid.uuid4()),
+            "responses": [{"question_id": question_id, "value": value}],
+        },
+        headers=headers,
+    )
+
+
 def auth_headers(client: TestClient) -> dict[str, str]:
     token = client.get("/api/auth/csrf").json()["csrf_token"]
     return {"X-CSRF-Token": token}

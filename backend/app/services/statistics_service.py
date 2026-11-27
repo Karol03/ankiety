@@ -156,7 +156,20 @@ def calculate_snapshot() -> dict[str, Any]:
                    GROUP BY ps.participant_id"""
             ).fetchall()
             submission_count = len(submission_rows)
-            completed_count = sum(row["pages"] >= page_count for row in submission_rows) if page_count else 0
+            # Completed = no active question left unanswered.
+            completed_count = db.execute(
+                """SELECT COUNT(*) AS count FROM accounts a
+                   WHERE a.role = 'participant' AND a.disabled_at IS NULL
+                     AND EXISTS (SELECT 1 FROM page_submissions ps WHERE ps.participant_id = a.id)
+                     AND NOT EXISTS (
+                       SELECT 1 FROM survey_questions q JOIN survey_pages p ON p.id = q.page_id
+                       WHERE q.active = 1 AND p.active = 1 AND NOT EXISTS (
+                         SELECT 1 FROM response_snapshots rs
+                         JOIN page_submissions ps ON ps.id = rs.submission_id
+                         WHERE ps.participant_id = a.id AND rs.question_id = q.id
+                       )
+                     )"""
+            ).fetchone()["count"]
             # Every active question, in the order participants see them.
             questions = db.execute(
                 """SELECT q.id, q.prompt, q.response_format, q.revision

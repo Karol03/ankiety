@@ -1,6 +1,6 @@
 import uuid
 
-from conftest import auth_headers
+from conftest import answer, auth_headers
 
 from app.db import connection
 from app.db.connection import transaction
@@ -33,14 +33,8 @@ def _setup(client) -> str:
         db.execute("UPDATE survey_pages SET active = 0 WHERE id = 'page-2'")
     _register(client)
     headers = _login(client, "person@test.local")
-    page = client.get("/api/survey/pages/page-1", headers=headers).json()
-    submitted = client.post(
-        "/api/survey/pages/page-1/submissions",
-        headers=headers,
-        json={"page_revision": page["revision"], "idempotency_key": str(uuid.uuid4()),
-              "responses": [{"question_id": "question-1", "value": "Ada"}, {"question_id": "q-age", "value": 30}]},
-    )
-    assert submitted.status_code == 201
+    assert answer(client, headers, "question-1", "Ada").status_code == 201
+    assert answer(client, headers, "q-age", 30).status_code == 201
     assert client.get("/api/survey/progress", headers=headers).json()["status"] == "completed"
     return client.get("/api/auth/me").json()["account"]["id"]
 
@@ -83,7 +77,8 @@ def test_clearing_all_answers_restarts_the_survey(client):
 
     headers = _login(client, "person@test.local")
     page = client.get("/api/survey/pages/page-1", headers=headers).json()
-    assert [q["id"] for q in page["questions"]] == ["question-1", "q-age"]
+    assert [q["id"] for q in page["questions"]] == ["question-1"]
+    assert (page["question_number"], page["total_questions"]) == (1, 2)
 
 
 def test_removed_participant_frees_email_and_name(client):

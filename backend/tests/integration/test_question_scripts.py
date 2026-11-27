@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 
-from conftest import auth_headers
+from conftest import answer, auth_headers
 
 from app.db.connection import get_connection
 from app.services import question_script_service
@@ -45,16 +45,8 @@ def _question(script: str | None, kind: dict | None = None) -> dict:
 
 
 def _submit(client, headers, question_id: str, value) -> None:
-    revision = client.get("/api/survey/pages/page-1", headers=headers).json()["revision"]
-    response = client.post(
-        "/api/survey/pages/page-1/submissions",
-        json={
-            "page_revision": revision,
-            "idempotency_key": str(uuid.uuid4()),
-            "responses": [{"question_id": "question-1", "value": "Ada"}, {"question_id": question_id, "value": value}],
-        },
-        headers=headers,
-    )
+    assert answer(client, headers, "question-1", "Ada").status_code == 201
+    response = answer(client, headers, question_id, value)
     assert response.status_code == 201, response.text
 
 
