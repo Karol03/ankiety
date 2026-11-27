@@ -16,4 +16,5 @@ specs
 .specify
 *.sqlite3
 *.sqlite3-*
+backend/data/
 *.pyc

@@ -12,8 +12,16 @@ cp .env.example /opt/.env
 ```
 
 Set `CLOUDFLARE_TUNNEL_TOKEN` and `OPENAI_API_KEY` in `/opt/.env`, then run.
+Set `ADMIN_PASS` in `/opt/.env` to the password for the seeded administrator
+account `admin@centrum-koordynacji.pl`.
 `OPENAI_API_KEY` is consumed only by the backend for administrator presentation
 generation; it is never included in the frontend build or browser responses.
+
+The administrator panel at `/panel` includes participant progress, profile-only
+response inspection, and confirmed participant removal. Removal revokes access
+and permanently deletes the participant's page submissions and response
+snapshots; the related APIs are protected by the administrator session and CSRF
+checks.
 
 ```bash
 grep -q '^OPENAI_API_KEY=.' /opt/.env

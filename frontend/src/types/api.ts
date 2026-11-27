@@ -66,3 +66,45 @@ export type PresentationResult = {
   download_url?: string;
   error?: string;
 };
+
+export type ParticipantQuestionProgress = {
+  question_id: string;
+  prompt: string;
+  answered: boolean;
+  question_revision: number;
+  submitted_at?: string | null;
+};
+
+export type Participant = {
+  id: string;
+  identifier: string;
+  status: "active" | "removed";
+  answered_count: number;
+  question_count: number;
+  questions: ParticipantQuestionProgress[];
+};
+
+export type ParticipantList = {
+  participants: Participant[];
+  question_count: number;
+  refreshed_at: string;
+};
+
+export type ParticipantProfile = {
+  id: string;
+  identifier: string;
+  status: "active" | "removed";
+  responses: Array<{
+    question_id: string;
+    question_revision: number;
+    prompt: string;
+    response: unknown;
+    submitted_at: string;
+  }>;
+};
+
+export type ParticipantRemoval = {
+  id: string;
+  status: "removed" | "already_removed";
+  deleted_response_count: number;
+};

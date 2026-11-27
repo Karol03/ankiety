@@ -1,0 +1,18 @@
+{
+  "active_empty": {
+    "identifier": "empty@example.test",
+    "answered_question_ids": []
+  },
+  "active_incomplete": {
+    "identifier": "incomplete@example.test",
+    "answered_question_ids": ["question-1"]
+  },
+  "active_complete": {
+    "identifier": "complete@example.test",
+    "answered_question_ids": ["question-1", "question-2"]
+  },
+  "removed": {
+    "identifier": "removed@example.test",
+    "answered_question_ids": ["question-1"]
+  }
+}

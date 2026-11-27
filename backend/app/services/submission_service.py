@@ -14,6 +14,12 @@ from app.services.response_validation import validate_response
 def submit_page(participant_id: str, page_id: str, payload: dict) -> dict:
     payload_hash = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
     with transaction(immediate=True) as db:
+        account = db.execute(
+            "SELECT disabled_at FROM accounts WHERE id = ? AND role = 'participant'",
+            (participant_id,),
+        ).fetchone()
+        if not account or account["disabled_at"] is not None:
+            raise ValueError("Participant access is no longer available")
         existing_key = db.execute(
             "SELECT * FROM page_submissions WHERE participant_id = ? AND idempotency_key = ?",
             (participant_id, payload["idempotency_key"]),

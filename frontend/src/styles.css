@@ -169,6 +169,135 @@ select:focus-visible {
   margin-top: 0;
 }
 
+.participant-admin,
+.participant-profile-page {
+  width: 100%;
+  max-width: none;
+  margin-top: 0;
+}
+
+.participant-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.participant-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(220px, 1.4fr) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 0;
+  border-top: 1px solid var(--stone);
+}
+
+.participant-identity {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.participant-identity strong {
+  color: var(--forest);
+  overflow-wrap: anywhere;
+}
+
+.participant-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.progress-chip {
+  padding: 4px 8px;
+  border: 1px solid var(--stone);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.progress-chip.is-answered {
+  border-color: var(--forest);
+  color: var(--forest);
+}
+
+.progress-chip.is-unanswered {
+  color: var(--muted);
+}
+
+.participant-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.button-danger {
+  border: 1px solid var(--danger);
+  background: transparent;
+  color: var(--danger);
+}
+
+.admin-state {
+  margin: 28px 0 0;
+  color: var(--muted);
+}
+
+.state-error {
+  color: var(--danger);
+}
+
+.state-success {
+  color: var(--success);
+}
+
+.participant-profile-page > h2 {
+  margin: 10px 0 30px;
+  color: var(--forest);
+}
+
+.participant-profile {
+  display: grid;
+  gap: 18px;
+}
+
+.profile-response {
+  padding: 20px 0;
+  border-top: 1px solid var(--stone);
+}
+
+.profile-response h3 {
+  margin: 6px 0 10px;
+  color: var(--forest);
+}
+
+.profile-response p:last-child {
+  margin-bottom: 0;
+  white-space: pre-wrap;
+}
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  padding: 24px;
+  place-items: center;
+  background: rgba(24, 56, 45, 0.28);
+}
+
+.dialog-card {
+  width: min(100%, 520px);
+  padding: clamp(28px, 5vw, 48px);
+  border: 1px solid var(--brass);
+  background: var(--ivory);
+  box-shadow: 0 18px 50px rgba(37, 39, 34, 0.18);
+}
+
+.dialog-card h2 {
+  color: var(--forest);
+}
+
 .metrics-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -229,6 +358,14 @@ select:focus-visible {
   .section-heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .participant-row {
+    grid-template-columns: 1fr;
+  }
+
+  .participant-actions {
+    justify-content: flex-start;
   }
 }
 

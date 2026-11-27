@@ -1,7 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from app.api.dependencies import current_session, require_admin, require_csrf
+from app.api.errors import APIError
 from app.schemas.admin import QuestionCreate
+from app.schemas.participants import (
+    ParticipantListResponse,
+    ParticipantProfileResponse,
+    ParticipantRemovalResponse,
+)
 from app.schemas.statistics import (
     PresentationResponse,
     StatisticsConfigurationRequest,
@@ -10,6 +16,12 @@ from app.schemas.statistics import (
 )
 from app.schemas.survey import AdminPageResponse
 from app.services.admin_service import create_question, list_pages
+from app.services.participant_service import (
+    ParticipantDataUnavailableError,
+    get_profile,
+    list_participants,
+    remove_participant,
+)
 from app.services.presentation_service import create_presentation, get_presentation
 from app.services.statistics_service import (
     calculate_snapshot,
@@ -19,6 +31,36 @@ from app.services.statistics_service import (
 )
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+@router.get("/participants", response_model=ParticipantListResponse)
+def participants(session: dict = Depends(current_session)) -> dict:
+    require_admin(session)
+    try:
+        return list_participants()
+    except ParticipantDataUnavailableError as exc:
+        raise APIError(503, "participant_data_unavailable", str(exc)) from exc
+
+
+@router.get("/participants/{participant_id}", response_model=ParticipantProfileResponse)
+def participant_profile(participant_id: str, session: dict = Depends(current_session)) -> dict:
+    require_admin(session)
+    try:
+        return get_profile(participant_id)
+    except ParticipantDataUnavailableError as exc:
+        raise APIError(503, "participant_data_unavailable", str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.delete("/participants/{participant_id}", response_model=ParticipantRemovalResponse)
+def remove_participant_route(participant_id: str, session: dict = Depends(current_session)) -> dict:
+    require_admin(session)
+    require_csrf(session)
+    try:
+        return remove_participant(participant_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.get("/pages", response_model=list[AdminPageResponse])

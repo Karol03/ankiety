@@ -30,6 +30,10 @@ set +a
   echo "CLOUDFLARE_TUNNEL_TOKEN is required in ${ENV_FILE}." >&2
   exit 1
 }
+[[ -n "${ADMIN_PASS:-}" ]] || {
+  echo "ADMIN_PASS is required in ${ENV_FILE}." >&2
+  exit 1
+}
 COMPOSE_ARGS=(--profile tunnel)
 
 compose "${COMPOSE_ARGS[@]}" build --pull

@@ -116,6 +116,17 @@ def fetch_latest_snapshot() -> StatisticsSnapshot | None:
     return _snapshot_from_row(row)
 
 
+def invalidate_snapshots() -> None:
+    with transaction(immediate=True) as db:
+        db.execute(
+            """UPDATE statistics_snapshots
+               SET state = 'unavailable',
+                   headline_json = ?,
+                   question_summaries_json = '[]'""",
+            (json.dumps({"event_context": "Current event"}),),
+        )
+
+
 def fetch_snapshot(snapshot_id: str) -> StatisticsSnapshot | None:
     with get_connection() as db:
         row = db.execute(

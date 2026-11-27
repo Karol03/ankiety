@@ -145,8 +145,11 @@ def calculate_snapshot() -> dict[str, Any]:
                 "SELECT COUNT(*) AS count FROM survey_pages WHERE active = 1"
             ).fetchone()["count"]
             submission_rows = db.execute(
-                """SELECT participant_id, COUNT(DISTINCT page_id) AS pages
-                   FROM page_submissions GROUP BY participant_id"""
+                """SELECT ps.participant_id, COUNT(DISTINCT ps.page_id) AS pages
+                   FROM page_submissions ps
+                   JOIN accounts a ON a.id = ps.participant_id
+                   WHERE a.role = 'participant' AND a.disabled_at IS NULL
+                   GROUP BY ps.participant_id"""
             ).fetchall()
             submission_count = len(submission_rows)
             completed_count = sum(row["pages"] >= page_count for row in submission_rows) if page_count else 0
@@ -162,7 +165,9 @@ def calculate_snapshot() -> dict[str, Any]:
                            , rs.prompt_snapshot
                     FROM response_snapshots rs
                     JOIN page_submissions ps ON ps.id = rs.submission_id
-                    WHERE rs.question_id IN ({question_placeholders})""",
+                    JOIN accounts a ON a.id = ps.participant_id
+                    WHERE a.role = 'participant' AND a.disabled_at IS NULL
+                      AND rs.question_id IN ({question_placeholders})""",
                 question_ids,
             ).fetchall()
     except sqlite3.Error:

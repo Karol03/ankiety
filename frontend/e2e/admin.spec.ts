@@ -8,7 +8,7 @@ test("participant cannot see administrator controls before authentication", asyn
 test("administrator can configure a choice question", async ({ page }) => {
   await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
   await page.route("**/api/auth/me", async (route) => route.fulfill({
-    json: { account: { id: "a1", identifier: "admin@example.test", role: "administrator" }, next: { status: "completed", total_pages: 1 } },
+    json: { account: { id: "a1", identifier: "admin@centrum-koordynacji.pl", role: "administrator" }, next: { status: "completed", total_pages: 1 } },
   }));
   await page.route("**/api/admin/pages", async (route) => route.fulfill({
     json: [{ id: "page-1", position: 1, title: "First page", revision: 1 }],

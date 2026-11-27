@@ -1,5 +1,12 @@
 import { api } from "./apiClient";
-import type { PresentationResult, StatisticsConfiguration, StatisticsSnapshot } from "../types/api";
+import type {
+  ParticipantList,
+  ParticipantProfile,
+  ParticipantRemoval,
+  PresentationResult,
+  StatisticsConfiguration,
+  StatisticsSnapshot,
+} from "../types/api";
 
 export function getStatisticsConfiguration() {
   return api<StatisticsConfiguration>("/admin/statistics/configuration");
@@ -26,5 +33,19 @@ export function createPresentation(snapshotId: string) {
   return api<PresentationResult>("/admin/statistics/present", {
     method: "POST",
     body: JSON.stringify({ snapshot_id: snapshotId }),
+  });
+}
+
+export function getParticipants() {
+  return api<ParticipantList>("/admin/participants");
+}
+
+export function getParticipantProfile(participantId: string) {
+  return api<ParticipantProfile>(`/admin/participants/${encodeURIComponent(participantId)}`);
+}
+
+export function removeParticipant(participantId: string) {
+  return api<ParticipantRemoval>(`/admin/participants/${encodeURIComponent(participantId)}`, {
+    method: "DELETE",
   });
 }

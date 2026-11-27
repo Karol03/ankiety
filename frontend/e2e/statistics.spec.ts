@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 async function mockAdmin(page: import("@playwright/test").Page) {
   await page.route("**/api/auth/csrf", (route) => route.fulfill({ json: { csrf_token: "csrf" } }));
   await page.route("**/api/auth/me", (route) => route.fulfill({
-    json: { account: { id: "admin", identifier: "admin@example.test", role: "administrator" }, next: { status: "completed", total_pages: 1 } },
+    json: { account: { id: "admin", identifier: "admin@centrum-koordynacji.pl", role: "administrator" }, next: { status: "completed", total_pages: 1 } },
   }));
   await page.route("**/api/admin/statistics/configuration", (route) => route.fulfill({
     json: { id: "config", event_key: "current", selected_question_ids: ["q1"], compilation_rules: {}, revision: 1, updated_at: "now" },
