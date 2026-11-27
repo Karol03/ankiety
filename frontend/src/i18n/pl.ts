@@ -30,7 +30,7 @@ export const pl = {
     noMatchingOptions: "Brak pasujących opcji.",
     saving: "Zapisywanie…",
     submitAndContinue: "Następne",
-    completeEyebrow: "Dziękujemy za udział",
+    completeEyebrow: "Ukończono",
     complete: "Dziękujemy za zaangażowanie",
     surveyComplete: "Twoja opinia jest nam równie bliska, co wszystkie pozostałe.",
     responseRequired: "Odpowiedź jest wymagana dla: ",

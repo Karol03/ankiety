@@ -25,11 +25,8 @@ async function renderPage() {
 }
 
 async function selectQuestion(container: HTMLElement, id: string) {
-  const select = container.querySelector('select[aria-label="Istniejące pytanie"]') as HTMLSelectElement;
-  await act(async () => {
-    select.value = id;
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  });
+  const toggle = container.querySelector(`button[aria-controls="question-editor-${id}"]`) as HTMLButtonElement;
+  await act(async () => toggle.click());
 }
 
 function buttonByText(root: ParentNode, text: string) {
@@ -41,7 +38,6 @@ describe("deleting a question", () => {
     document.body.innerHTML = "";
     apiMock.mockReset();
     apiMock.mockImplementation(async (path: string) => {
-      if (path === "/admin/pages") return [{ id: "page-1", position: 1, title: "Strona", revision: 1 }];
       if (path === "/admin/questions") return [question];
       return undefined;
     });
@@ -67,7 +63,7 @@ describe("deleting a question", () => {
 
     expect(apiMock).toHaveBeenCalledWith("/admin/questions/q-1", { method: "DELETE" });
     expect(container.querySelector('[role="dialog"]')).toBeNull();
-    expect(container.querySelector('option[value="q-1"]')).toBeNull();
+    expect(container.querySelector('button[aria-controls="question-editor-q-1"]')).toBeNull();
     expect(container.textContent).toContain("Pytanie zostało usunięte.");
   });
 
@@ -78,6 +74,6 @@ describe("deleting a question", () => {
     await act(async () => buttonByText(container.querySelector('[role="dialog"]')!, "Anuluj")!.click());
     expect(container.querySelector('[role="dialog"]')).toBeNull();
     expect(apiMock).not.toHaveBeenCalledWith("/admin/questions/q-1", expect.anything());
-    expect(container.querySelector('option[value="q-1"]')).not.toBeNull();
+    expect(container.querySelector('button[aria-controls="question-editor-q-1"]')).not.toBeNull();
   });
 });

@@ -1,19 +1,40 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { api } from "../../services/apiClient";
-import type { AdminPage, AdminQuestion } from "../../types/api";
+import type { AdminQuestion, AdminResponseFormat } from "../../types/api";
 import { numberFormatPayload } from "../../components/survey/responseFormats";
 import { parseListChooseFile } from "../../components/admin/listImport";
 import { pl } from "../../i18n/pl";
 import DeleteQuestionDialog from "../../components/admin/DeleteQuestionDialog";
 
+type Format = AdminResponseFormat["kind"];
+
+const NEW_QUESTION = "new";
+const PROMPT_PREVIEW_LENGTH = 200;
+
+const FORMAT_LABELS: Record<Format, string> = {
+  text: "Tekst",
+  number: "Liczba",
+  scale: "Skala",
+  choice: "Wybór",
+  "list-choose": "Lista wyboru",
+};
+
+function promptPreview(prompt: string) {
+  return prompt.length > PROMPT_PREVIEW_LENGTH ? `${prompt.slice(0, PROMPT_PREVIEW_LENGTH).trimEnd()}…` : prompt;
+}
+
+function answerCount(format: AdminResponseFormat): number | null {
+  if (format.kind === "choice" || format.kind === "list-choose") return format.options.length;
+  if (format.kind === "scale") return Math.max(0, format.max - format.min + 1);
+  return null;
+}
+
 export default function AdminQuestionsPage() {
-  const [pages, setPages] = useState<AdminPage[]>([]);
   const [questions, setQuestions] = useState<AdminQuestion[]>([]);
+  const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState("");
-  const [pageId, setPageId] = useState("");
   const [prompt, setPrompt] = useState("");
-  const [position, setPosition] = useState(1);
-  const [format, setFormat] = useState<"text" | "number" | "choice" | "list-choose" | "scale">("text");
+  const [format, setFormat] = useState<Format>("text");
   const [options, setOptions] = useState("");
   const [maxLength, setMaxLength] = useState(2000);
   const [unit, setUnit] = useState("");
@@ -25,63 +46,90 @@ export default function AdminQuestionsPage() {
   const [scaleMaxLabel, setScaleMaxLabel] = useState("");
   const [required, setRequired] = useState(true);
   const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
   const [message, setMessage] = useState("");
   const [optionsError, setOptionsError] = useState("");
   const [selectedFileName, setSelectedFileName] = useState("");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [saving, setSaving] = useState(false);
+
   useEffect(() => {
-    Promise.all([api<AdminPage[]>("/admin/pages"), api<AdminQuestion[]>("/admin/questions")])
-      .then(([loadedPages, loadedQuestions]) => { setPages(loadedPages); setQuestions(loadedQuestions); })
-      .catch((e) => setError(e.message));
+    api<AdminQuestion[]>("/admin/questions")
+      .then(setQuestions)
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
   }, []);
+
+  function clearFeedback() {
+    setError(""); setFormError(""); setMessage(""); setOptionsError("");
+  }
+
+  function openNewQuestion() {
+    clearFeedback();
+    setEditingId(NEW_QUESTION);
+    setPrompt("");
+    setFormat("text");
+    setOptions("");
+    setMaxLength(2000);
+    setUnit(""); setNumberMin(""); setNumberMax("");
+    setScaleMin(1); setScaleMax(5); setScaleMinLabel(""); setScaleMaxLabel("");
+    setRequired(true);
+    setSelectedFileName("");
+  }
+
   function loadQuestion(question: AdminQuestion) {
+    clearFeedback();
     setEditingId(question.id);
-    setPageId(question.page_id);
     setPrompt(question.prompt);
-    setPosition(question.position);
     setFormat(question.response_format.kind);
     setRequired(question.required);
     setSelectedFileName("");
-    if (question.response_format.kind === "list-choose") setOptions(question.response_format.options.join("\n"));
-    else if (question.response_format.kind === "choice") setOptions(question.response_format.options.join(", "));
-    else if (question.response_format.kind === "text") setMaxLength(question.response_format.max_length);
-    else if (question.response_format.kind === "number") {
-      const numberFormat = question.response_format;
-      setUnit((numberFormat.units?.length ? numberFormat.units : numberFormat.unit ? [numberFormat.unit] : []).join(", "));
-      setNumberMin(numberFormat.min == null ? "" : String(numberFormat.min));
-      setNumberMax(numberFormat.max == null ? "" : String(numberFormat.max));
-    }
-    else {
-      setScaleMin(question.response_format.min);
-      setScaleMax(question.response_format.max);
-      setScaleMinLabel(question.response_format.min_label ?? "");
-      setScaleMaxLabel(question.response_format.max_label ?? "");
-      setOptions("");
+    setOptions("");
+    const responseFormat = question.response_format;
+    if (responseFormat.kind === "list-choose") setOptions(responseFormat.options.join("\n"));
+    else if (responseFormat.kind === "choice") setOptions(responseFormat.options.join(", "));
+    else if (responseFormat.kind === "text") setMaxLength(responseFormat.max_length);
+    else if (responseFormat.kind === "number") {
+      setUnit((responseFormat.units?.length ? responseFormat.units : responseFormat.unit ? [responseFormat.unit] : []).join(", "));
+      setNumberMin(responseFormat.min == null ? "" : String(responseFormat.min));
+      setNumberMax(responseFormat.max == null ? "" : String(responseFormat.max));
+    } else {
+      setScaleMin(responseFormat.min);
+      setScaleMax(responseFormat.max);
+      setScaleMinLabel(responseFormat.min_label ?? "");
+      setScaleMaxLabel(responseFormat.max_label ?? "");
     }
   }
-  function resetForm() {
+
+  function toggleQuestion(question: AdminQuestion) {
+    if (editingId === question.id) closeEditor();
+    else loadQuestion(question);
+  }
+
+  function closeEditor() {
     setEditingId("");
-    setPrompt("");
-    setOptions("");
+    setFormError("");
     setOptionsError("");
     setSelectedFileName("");
   }
+
   async function deleteQuestion() {
-    if (!editingId) return;
-    setDeleting(true); setError(""); setMessage("");
+    if (!editingId || editingId === NEW_QUESTION) return;
+    setDeleting(true); clearFeedback();
     try {
       await api<void>(`/admin/questions/${editingId}`, { method: "DELETE" });
       setQuestions((current) => current.filter((question) => question.id !== editingId));
-      resetForm();
+      closeEditor();
       setMessage("Pytanie zostało usunięte.");
     } catch (e) {
-      setError((e as Error).message);
+      setFormError((e as Error).message);
     } finally {
       setDeleting(false);
       setConfirmingDelete(false);
     }
   }
+
   async function importListFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -96,9 +144,12 @@ export default function AdminQuestionsPage() {
       event.target.value = "";
     }
   }
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    setError(""); setMessage(""); setOptionsError("");
+    clearFeedback();
+    const isNew = editingId === NEW_QUESTION;
+    setSaving(true);
     try {
       const optionLabels = format === "list-choose"
         ? options.split(/\r?\n/).map((option) => option.trim())
@@ -111,8 +162,6 @@ export default function AdminQuestionsPage() {
         }
       }
       const payload = {
-        page_id: pageId,
-        position,
         prompt,
         response_format: format === "choice" || format === "list-choose"
           ? { kind: format, options: optionLabels }
@@ -123,91 +172,193 @@ export default function AdminQuestionsPage() {
               : { kind: format, min: scaleMin, max: scaleMax, min_label: scaleMinLabel || null, max_label: scaleMaxLabel || null },
         required,
       };
-      const saved = await api<AdminQuestion>(editingId ? `/admin/questions/${editingId}` : "/admin/questions", {
-        method: editingId ? "PUT" : "POST",
+      const saved = await api<AdminQuestion>(isNew ? "/admin/questions" : `/admin/questions/${editingId}`, {
+        method: isNew ? "POST" : "PUT",
         body: JSON.stringify(payload),
       });
-      setQuestions((current) => editingId
-        ? current.map((question) => question.id === saved.id ? saved : question)
-        : [...current, saved]);
-      setMessage(editingId ? "Pytanie zostało zaktualizowane." : "Pytanie zostało dodane.");
-      resetForm();
+      setQuestions((current) => isNew
+        ? [...current, saved]
+        : current.map((question) => question.id === saved.id ? saved : question));
+      setMessage(isNew ? "Pytanie zostało dodane." : "Pytanie zostało zaktualizowane.");
+      closeEditor();
     } catch (e) {
-      const message = (e as Error).message;
-      if (format === "list-choose") setOptionsError(message);
-      else setError(message);
+      const errorMessage = (e as Error).message;
+      if (format === "list-choose") setOptionsError(errorMessage);
+      else setFormError(errorMessage);
+    } finally {
+      setSaving(false);
     }
   }
+
   const editingQuestion = questions.find((question) => question.id === editingId);
-  return <main className="card">
-    <h1>Pytania</h1>
-    <label>
-      <span className="field-label">Edytuj istniejące pytanie</span>
-      <select aria-label="Istniejące pytanie" value={editingId} onChange={(e) => {
-        const selected = questions.find((question) => question.id === e.target.value);
-        if (selected) loadQuestion(selected);
-        else resetForm();
-      }}>
-        <option value="">Utwórz nowe pytanie</option>
-        {questions.map((question) => <option key={question.id} value={question.id}>{question.prompt}</option>)}
-      </select>
+  const isNew = editingId === NEW_QUESTION;
+
+  const editor = <form className="question-editor" onSubmit={submit}>
+    <label className="field">
+      <span className="field-label">Treść pytania</span>
+      <textarea className="control" aria-label="Treść pytania" value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Wpisz treść pytania" rows={3} required />
     </label>
-    <form onSubmit={submit}>
-      <select aria-label="Strona ankiety" value={pageId} onChange={(e) => setPageId(e.target.value)} required>
-        <option value="">Wybierz stronę</option>{pages.map((page) => <option key={page.id} value={page.id}>{page.position}. {page.title}</option>)}
-      </select>
-      <input aria-label="Treść pytania" value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Treść pytania" required />
-      <input aria-label="Pozycja pytania" type="number" min="1" value={position} onChange={(e) => setPosition(Number(e.target.value))} required />
-      <select aria-label="Format odpowiedzi" value={format} onChange={(e) => {
-        const nextFormat = e.target.value as typeof format;
-        setFormat(nextFormat);
-        if (nextFormat !== "list-choose") {
-          setSelectedFileName("");
-          setOptionsError("");
-        }
-      }}>
-        <option value="text">Tekst</option><option value="number">Liczba</option><option value="scale">Skala</option><option value="choice">Wybór</option><option value="list-choose">Lista wyboru</option>
-      </select>
-      {format === "text" &&       <input aria-label="Limit znaków" type="number" min="1" max="10000" value={maxLength} onChange={(e) => setMaxLength(Number(e.target.value))} />}
-      {format === "number" && <div className="form-grid">
-        <input aria-label="Wartość minimalna" type="number" step="any" value={numberMin} onChange={(e) => setNumberMin(e.target.value)} placeholder="Wartość minimalna (opcjonalnie)" />
-        <input aria-label="Wartość maksymalna" type="number" step="any" value={numberMax} onChange={(e) => setNumberMax(e.target.value)} placeholder="Wartość maksymalna (opcjonalnie)" />
-        <input aria-label="Jednostki" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="Jednostki: kg, EUR, minuty" />
-      </div>}
-      {format === "scale" && <div className="form-grid">
+    <div className="form-grid">
+      <label className="field">
+        <span className="field-label">Typ pytania</span>
+        <select aria-label="Typ pytania" value={format} onChange={(e) => {
+          const nextFormat = e.target.value as Format;
+          setFormat(nextFormat);
+          if (nextFormat !== "list-choose") {
+            setSelectedFileName("");
+            setOptionsError("");
+          }
+        }}>
+          {(Object.keys(FORMAT_LABELS) as Format[]).map((kind) => <option key={kind} value={kind}>{FORMAT_LABELS[kind]}</option>)}
+        </select>
+      </label>
+      <label className="checkbox-field">
+        <input type="checkbox" checked={required} onChange={(e) => setRequired(e.target.checked)} />
+        <span>Wymagane</span>
+      </label>
+    </div>
+
+    {format === "text" && <label className="field">
+      <span className="field-label">Limit znaków</span>
+      <input aria-label="Limit znaków" type="number" min="1" max="10000" value={maxLength} onChange={(e) => setMaxLength(Number(e.target.value))} />
+    </label>}
+
+    {format === "number" && <div className="form-grid">
+      <label className="field">
+        <span className="field-label">Wartość minimalna</span>
+        <input aria-label="Wartość minimalna" type="number" step="any" value={numberMin} onChange={(e) => setNumberMin(e.target.value)} placeholder="Opcjonalnie" />
+      </label>
+      <label className="field">
+        <span className="field-label">Wartość maksymalna</span>
+        <input aria-label="Wartość maksymalna" type="number" step="any" value={numberMax} onChange={(e) => setNumberMax(e.target.value)} placeholder="Opcjonalnie" />
+      </label>
+      <label className="field form-grid-wide">
+        <span className="field-label">Jednostki</span>
+        <input aria-label="Jednostki" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="np. kg, EUR, minuty" />
+      </label>
+    </div>}
+
+    {format === "scale" && <div className="form-grid">
+      <label className="field">
+        <span className="field-label">Minimum skali</span>
         <input aria-label="Minimum skali" type="number" value={scaleMin} onChange={(e) => setScaleMin(Number(e.target.value))} />
+      </label>
+      <label className="field">
+        <span className="field-label">Maksimum skali</span>
         <input aria-label="Maksimum skali" type="number" value={scaleMax} onChange={(e) => setScaleMax(Number(e.target.value))} />
-        <input aria-label="Etykieta minimum skali" value={scaleMinLabel} onChange={(e) => setScaleMinLabel(e.target.value)} placeholder="Etykieta minimum" />
-        <input aria-label="Etykieta maksimum skali" value={scaleMaxLabel} onChange={(e) => setScaleMaxLabel(e.target.value)} placeholder="Etykieta maksimum" />
-      </div>}
-      {format === "choice" && <input aria-label="Opcje wyboru" value={options} onChange={(e) => setOptions(e.target.value)} placeholder="Opcja 1, Opcja 2" required />}
-      {format === "list-choose" && <>
-        <label>
-          <span className="field-label">{pl.admin.importListFile}</span>
-          <input
-            aria-label={pl.admin.importListFile}
-            type="file"
-            accept=".txt,text/plain"
-            onChange={importListFile}
-          />
-          <small>{pl.admin.importListHelp}</small>
-          {selectedFileName && <span role="status">{pl.admin.selectedFile}: {selectedFileName}</span>}
-        </label>
-        <textarea aria-label="Opcje listy" value={options} onChange={(e) => setOptions(e.target.value)} placeholder={"Jedna opcja w wierszu"} required />
-        {optionsError && <p className="message error" role="alert">{optionsError}</p>}
-      </>}
-      <label><input type="checkbox" checked={required} onChange={(e) => setRequired(e.target.checked)} /> Wymagane</label>
-      <div className="button-row">
-        <button type="submit">{editingId ? "Zapisz zmiany" : "Dodaj pytanie"}</button>
-        {editingId && <button type="button" className="button button-danger" onClick={() => setConfirmingDelete(true)}>Usuń pytanie</button>}
+      </label>
+      <label className="field">
+        <span className="field-label">Etykieta minimum</span>
+        <input aria-label="Etykieta minimum skali" value={scaleMinLabel} onChange={(e) => setScaleMinLabel(e.target.value)} placeholder="Opcjonalnie" />
+      </label>
+      <label className="field">
+        <span className="field-label">Etykieta maksimum</span>
+        <input aria-label="Etykieta maksimum skali" value={scaleMaxLabel} onChange={(e) => setScaleMaxLabel(e.target.value)} placeholder="Opcjonalnie" />
+      </label>
+    </div>}
+
+    {format === "choice" && <label className="field">
+      <span className="field-label">Odpowiedzi</span>
+      <input aria-label="Opcje wyboru" value={options} onChange={(e) => setOptions(e.target.value)} placeholder="Opcja 1, Opcja 2" required />
+      <small className="field-help">Oddziel odpowiedzi przecinkami.</small>
+    </label>}
+
+    {format === "list-choose" && <>
+      <label className="field">
+        <span className="field-label">Odpowiedzi</span>
+        <textarea className="control" aria-label="Opcje listy" value={options} onChange={(e) => setOptions(e.target.value)} placeholder="Jedna opcja w wierszu" rows={6} required />
+      </label>
+      <label className="field">
+        <span className="field-label">{pl.admin.importListFile}</span>
+        <input aria-label={pl.admin.importListFile} type="file" accept=".txt,text/plain" onChange={importListFile} />
+        <small className="field-help">{pl.admin.importListHelp}</small>
+        {selectedFileName && <span role="status">{pl.admin.selectedFile}: {selectedFileName}</span>}
+      </label>
+      {optionsError && <p className="message error" role="alert">{optionsError}</p>}
+    </>}
+
+    {formError && <p className="error question-editor-error" role="alert">{formError}</p>}
+
+    <div className="question-editor-actions">
+      <div className="question-editor-actions-main">
+        <button type="submit" className="button button-primary" disabled={saving}>{isNew ? "Dodaj pytanie" : "Zapisz zmiany"}</button>
+        <button type="button" className="button button-secondary" onClick={closeEditor}>Anuluj</button>
       </div>
-    </form>
+      {!isNew && <button type="button" className="button button-danger" onClick={() => setConfirmingDelete(true)}>Usuń pytanie</button>}
+    </div>
+  </form>;
+
+  return <main className="card questions-admin">
+    <div className="section-heading">
+      <div>
+        <h1>Pytania</h1>
+        <p className="questions-admin-count">{loading ? "Wczytywanie…" : `Liczba pytań: ${questions.length}`}</p>
+      </div>
+      <button type="button" className="button button-primary" onClick={openNewQuestion} disabled={isNew}>Nowe pytanie</button>
+    </div>
+
+    {message && <p className="status" role="status">{message}</p>}
+    {error && <p className="error" role="alert">{error}</p>}
+
+    <div className="questions-table-wrap">
+      <table className="questions-table">
+        <thead>
+          <tr>
+            <th scope="col" className="col-number">Lp.</th>
+            <th scope="col">Pytanie</th>
+            <th scope="col" className="col-type">Typ</th>
+            <th scope="col" className="col-count">Odpowiedzi</th>
+            <th scope="col" className="col-required">Wymagane</th>
+          </tr>
+        </thead>
+        <tbody>
+          {questions.map((question, index) => {
+            const expanded = editingId === question.id;
+            const count = answerCount(question.response_format);
+            return <Fragment key={question.id}>
+              <tr className={`question-row${expanded ? " is-expanded" : ""}`} onClick={() => toggleQuestion(question)}>
+                <td className="col-number">{index + 1}</td>
+                <td>
+                  <button
+                    type="button"
+                    className="question-row-toggle"
+                    aria-expanded={expanded}
+                    aria-controls={`question-editor-${question.id}`}
+                    onClick={(e) => { e.stopPropagation(); toggleQuestion(question); }}
+                  >
+                    {promptPreview(question.prompt)}
+                  </button>
+                </td>
+                <td className="col-type">{FORMAT_LABELS[question.response_format.kind]}</td>
+                <td className="col-count">{count ?? "—"}</td>
+                <td className="col-required">{question.required ? "Tak" : "Nie"}</td>
+              </tr>
+              {expanded && <tr className="question-editor-row" id={`question-editor-${question.id}`}>
+                <td colSpan={5}>{editor}</td>
+              </tr>}
+            </Fragment>;
+          })}
+          {isNew && <>
+            <tr className="question-row is-expanded is-new">
+              <td className="col-number">{questions.length + 1}</td>
+              <td colSpan={4}><strong>Nowe pytanie</strong></td>
+            </tr>
+            <tr className="question-editor-row">
+              <td colSpan={5}>{editor}</td>
+            </tr>
+          </>}
+          {!loading && !questions.length && !isNew && <tr>
+            <td colSpan={5} className="questions-empty">Brak pytań. Kliknij „Nowe pytanie”, aby dodać pierwsze.</td>
+          </tr>}
+        </tbody>
+      </table>
+    </div>
+
     {confirmingDelete && editingQuestion && <DeleteQuestionDialog
       question={editingQuestion}
       busy={deleting}
       onCancel={() => setConfirmingDelete(false)}
       onConfirm={deleteQuestion}
     />}
-    {message && <p className="status">{message}</p>}{error && <p className="error">{error}</p>}
   </main>;
 }

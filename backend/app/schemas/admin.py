@@ -5,8 +5,10 @@ from app.schemas.survey import ResponseFormat
 
 
 class QuestionCreate(BaseModel):
-    page_id: str
-    position: int = Field(gt=0)
+    # Pages are no longer managed in the admin UI: when omitted, a new question
+    # goes to the first survey page and an edited question stays where it is.
+    page_id: str | None = None
+    position: int | None = Field(default=None, gt=0)
     prompt: str = Field(min_length=1)
     response_format: ResponseFormat
     required: bool = False

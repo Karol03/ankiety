@@ -17,13 +17,14 @@ def list_pages() -> list[dict]:
 
 
 def list_questions(page_id: str | None = None) -> list[dict]:
-    query = """SELECT id, page_id, position, prompt, response_format, required, revision
-               FROM survey_questions WHERE active = 1"""
+    query = """SELECT q.id, q.page_id, q.position, q.prompt, q.response_format, q.required, q.revision
+               FROM survey_questions q JOIN survey_pages p ON p.id = q.page_id
+               WHERE q.active = 1"""
     parameters: tuple[str, ...] = ()
     if page_id:
-        query += " AND page_id = ?"
+        query += " AND q.page_id = ?"
         parameters = (page_id,)
-    query += " ORDER BY page_id, position"
+    query += " ORDER BY p.position, q.position"
     with get_connection() as db:
         rows = db.execute(query, parameters).fetchall()
     return [
@@ -36,6 +37,28 @@ def list_questions(page_id: str | None = None) -> list[dict]:
     ]
 
 
+def _default_page_id(db: sqlite3.Connection) -> str:
+    page = db.execute(
+        "SELECT id FROM survey_pages WHERE active = 1 ORDER BY position LIMIT 1"
+    ).fetchone()
+    if page:
+        return page["id"]
+    page_id = str(uuid.uuid4())
+    position = db.execute("SELECT COALESCE(MAX(position), 0) + 1 FROM survey_pages").fetchone()[0]
+    db.execute(
+        "INSERT INTO survey_pages (id, position, title, revision) VALUES (?, ?, 'Ankieta', 1)",
+        (page_id, position),
+    )
+    return page_id
+
+
+def _next_position(db: sqlite3.Connection, page_id: str) -> int:
+    return db.execute(
+        "SELECT COALESCE(MAX(position), 0) + 1 FROM survey_questions WHERE page_id = ? AND active = 1",
+        (page_id,),
+    ).fetchone()[0]
+
+
 def create_question(data: dict) -> dict:
     if not data["prompt"].strip():
         raise ValueError("Prompt and response format are required")
@@ -43,6 +66,9 @@ def create_question(data: dict) -> dict:
     question_id = str(uuid.uuid4())
     try:
         with transaction(immediate=True) as db:
+            data = {**data, "page_id": data.get("page_id") or _default_page_id(db)}
+            if data.get("position") is None:
+                data["position"] = _next_position(db, data["page_id"])
             page = db.execute(
                 "SELECT id, revision FROM survey_pages WHERE id = ? AND active = 1",
                 (data["page_id"],),
@@ -74,11 +100,16 @@ def update_question(question_id: str, data: dict) -> dict:
     validate_format(data["response_format"])
     with transaction(immediate=True) as db:
         current = db.execute(
-            "SELECT page_id, revision FROM survey_questions WHERE id = ? AND active = 1",
+            "SELECT page_id, position, revision FROM survey_questions WHERE id = ? AND active = 1",
             (question_id,),
         ).fetchone()
         if not current:
             raise ValueError("Survey question does not exist")
+        data = {
+            **data,
+            "page_id": data.get("page_id") or current["page_id"],
+            "position": data.get("position") or current["position"],
+        }
         page = db.execute(
             "SELECT id FROM survey_pages WHERE id = ? AND active = 1",
             (data["page_id"],),

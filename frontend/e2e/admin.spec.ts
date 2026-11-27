@@ -111,9 +111,9 @@ test("administrator can configure a choice question", async ({ page }) => {
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Otwórz administrację" }).click();
-  await page.getByLabel("Strona ankiety").selectOption("page-1");
+  await page.getByRole("button", { name: "Nowe pytanie" }).click();
   await page.getByLabel("Treść pytania").fill("Continue?");
-  await page.getByLabel("Format odpowiedzi").selectOption("choice");
+  await page.getByLabel("Typ pytania").selectOption("choice");
   await page.getByLabel("Opcje wyboru").fill("Yes, No");
   await page.getByRole("button", { name: "Dodaj pytanie" }).click();
   await expect(page.getByText("Pytanie zostało dodane.")).toBeVisible();
@@ -147,7 +147,7 @@ test("administrator can edit an existing list-choose question", async ({ page })
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Otwórz administrację" }).click();
-  await page.getByLabel("Istniejące pytanie").selectOption("q1");
+  await page.getByRole("button", { name: "Preference" }).click();
   await page.getByLabel("Opcje listy").fill("Beta\nGamma");
   await page.getByRole("button", { name: "Zapisz zmiany" }).click();
   await expect(page.getByText("Pytanie zostało zaktualizowane.")).toBeVisible();
@@ -172,9 +172,9 @@ test("administrator can import ordered list-choose options from a txt file", asy
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Otwórz administrację" }).click();
-  await page.getByLabel("Strona ankiety").selectOption("page-1");
+  await page.getByRole("button", { name: "Nowe pytanie" }).click();
   await page.getByLabel("Treść pytania").fill("Preference");
-  await page.getByLabel("Format odpowiedzi").selectOption("list-choose");
+  await page.getByLabel("Typ pytania").selectOption("list-choose");
   await page.getByLabel("Importuj opcje z pliku TXT").setInputFiles({
     name: "options.txt",
     mimeType: "text/plain",
@@ -208,7 +208,7 @@ test("administrator gets Polish feedback and keeps options after invalid txt imp
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Otwórz administrację" }).click();
-  await page.getByLabel("Istniejące pytanie").selectOption("q1");
+  await page.getByRole("button", { name: "Preference" }).click();
   await page.getByLabel("Importuj opcje z pliku TXT").setInputFiles({
     name: "options.csv",
     mimeType: "text/csv",
@@ -271,9 +271,9 @@ test("administrator configures number range and units and sees min>max rejected"
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Otwórz administrację" }).click();
-  await page.getByLabel("Strona ankiety").selectOption("page-1");
+  await page.getByRole("button", { name: "Nowe pytanie" }).click();
   await page.getByLabel("Treść pytania").fill("Weight");
-  await page.getByLabel("Format odpowiedzi").selectOption("number");
+  await page.getByLabel("Typ pytania").selectOption("number");
   await page.getByLabel("Wartość minimalna", { exact: true }).fill("10");
   await page.getByLabel("Wartość maksymalna", { exact: true }).fill("5");
   await page.getByLabel("Jednostki").fill("kg, lb");

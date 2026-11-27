@@ -218,3 +218,24 @@ def test_delete_question_requires_admin_and_csrf(client):
     assert client.delete(f"/api/admin/questions/{question_id}").status_code == 403
     client.post("/api/auth/logout", headers=headers)
     assert client.delete(f"/api/admin/questions/{question_id}", headers=headers).status_code == 401
+
+
+def test_question_without_page_goes_to_first_page_and_keeps_placement_on_update(client):
+    login = client.post(
+        "/api/auth/login",
+        json={"identifier": "admin@test.local", "password": "Correct-Horse-Battery-9"},
+        headers=auth_headers(client),
+    )
+    headers = {"X-CSRF-Token": login.cookies.get("survey_csrf")}
+    body = {"prompt": "No page", "response_format": {"kind": "text", "max_length": 100}, "required": True}
+    created = client.post("/api/admin/questions", headers=headers, json=body)
+    assert created.status_code == 201
+    assert created.json()["page_id"] == "page-1"
+    assert created.json()["position"] == 2
+    question_id = created.json()["id"]
+
+    updated = client.put(f"/api/admin/questions/{question_id}", headers=headers, json={**body, "prompt": "Renamed"})
+    assert updated.status_code == 200
+    assert updated.json()["page_id"] == "page-1"
+    assert updated.json()["position"] == 2
+    assert [q["prompt"] for q in client.get("/api/admin/questions").json()] == ["Name", "Renamed"]
