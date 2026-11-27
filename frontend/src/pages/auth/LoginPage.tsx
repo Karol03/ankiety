@@ -16,15 +16,25 @@ export default function LoginPage({
     try { await onLogin(identifier, password); } catch (e) { setError((e as Error).message); }
   }
   return (
-    <main className="card">
-      <h1>Sign in</h1>
+    <main className="card auth-card">
+      <div className="page-intro">
+        <span className="eyebrow">Private dinner / guest access</span>
+        <h1>Sign in</h1>
+        <p className="editorial-lede">Your place is reserved. Enter your details to continue.</p>
+      </div>
       <form onSubmit={submit}>
-        <input aria-label="Identifier" value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="Identifier" />
-        <input aria-label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" />
-        <button type="submit">Sign in</button>
+        <label className="field">
+          <span className="field-label">Identifier</span>
+          <input aria-label="Identifier" value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="Identifier" />
+        </label>
+        <label className="field">
+          <span className="field-label">Password</span>
+          <input aria-label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" />
+        </label>
+        <button className="button button-primary" type="submit">Sign in</button>
       </form>
-      {error && <p className="error">{error}</p>}
-      <button className="link-button" onClick={onRegister}>Create an account</button>
+      {error && <p className="message error" role="alert">{error}</p>}
+      <button className="button button-link" onClick={onRegister}>Create an account</button>
     </main>
   );
 }

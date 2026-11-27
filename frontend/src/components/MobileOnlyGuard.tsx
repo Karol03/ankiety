@@ -7,5 +7,11 @@ export default function MobileOnlyGuard({ children }: { children: React.ReactNod
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }, []);
-  return mobile ? <>{children}</> : <main className="card">This participant panel is available on mobile devices only.</main>;
+  return mobile ? <>{children}</> : (
+    <main className="card state-card">
+      <span className="eyebrow">A quiet moment, please</span>
+      <h1>Continue on mobile</h1>
+      <p className="message">This participant panel is available on mobile devices only.</p>
+    </main>
+  );
 }

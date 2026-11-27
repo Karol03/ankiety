@@ -39,19 +39,32 @@ export default function SurveyPage({ initial }: { initial: Progress }) {
     }
   }
 
-  if (destination.status === "completed") return <main className="card"><h1>Complete</h1><SurveyStatus message="Your survey is complete." /></main>;
-  if (!page) return <main className="card">{error ? <p className="error">{error}</p> : "Loading survey…"}</main>;
+  if (destination.status === "completed") return (
+    <main className="card state-card">
+      <span className="eyebrow">Thank you for joining us</span>
+      <h1>Complete</h1>
+      <SurveyStatus message="Your survey is complete." />
+    </main>
+  );
+  if (!page) return (
+    <main className="card state-card">
+      {error ? <p className="message error" role="alert">{error}</p> : <p className="message">Loading survey…</p>}
+    </main>
+  );
   return (
-    <main className="card">
-      <p>Page {page.position} of {destination.total_pages}</p>
-      <h1>{page.title}</h1>
+    <main className="card survey-card">
+      <div className="page-intro">
+        <span className="eyebrow">Guest questionnaire</span>
+        <p className="caption">Page {page.position} of {destination.total_pages}</p>
+        <h1>{page.title}</h1>
+      </div>
       <form noValidate onSubmit={submit}>
         {page.questions.map((question) => (
           <QuestionField key={question.id} question={question} value={answers[question.id]} onChange={(value) => setAnswers({ ...answers, [question.id]: value })} />
         ))}
-        <button disabled={locked} type="submit">{locked ? "Saving…" : "Submit and continue"}</button>
+        <button className="button button-primary" disabled={locked} type="submit">{locked ? "Saving…" : "Submit and continue"}</button>
       </form>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="message error" role="alert">{error}</p>}
     </main>
   );
 }

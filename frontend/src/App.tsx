@@ -26,6 +26,15 @@ export default function App() {
   async function signOut() { await logout(); setAccount(null); setNext(null); }
   if (!account) return <MobileOnlyGuard>{registering ? <RegisterPage onRegister={signUp} onBack={() => setRegistering(false)} /> : <LoginPage onLogin={signIn} onRegister={() => setRegistering(true)} />}</MobileOnlyGuard>;
   return <AppShell account={account} onLogout={signOut}>
-    {account.role === "administrator" ? <><button onClick={() => setAdmin(!admin)}>{admin ? "Survey" : "Admin"}</button>{admin ? <AdminQuestionsPage /> : <SurveyPage initial={next!} />}</> : <MobileOnlyGuard><SurveyPage initial={next!} /></MobileOnlyGuard>}
+    {account.role === "administrator" ? (
+      <>
+        <div className="role-switcher">
+          <button className="button button-secondary" onClick={() => setAdmin(!admin)}>
+            {admin ? "Return to survey" : "Open administration"}
+          </button>
+        </div>
+        {admin ? <AdminQuestionsPage /> : <SurveyPage initial={next!} />}
+      </>
+    ) : <MobileOnlyGuard><SurveyPage initial={next!} /></MobileOnlyGuard>}
   </AppShell>;
 }

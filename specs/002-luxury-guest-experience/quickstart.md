@@ -45,3 +45,9 @@ Expected outcomes:
 6. Test long labels and unusual copy; verify wrapping, no horizontal scrolling, and a serious visual presentation.
 
 The state and entity expectations are defined in [data-model.md](data-model.md), and observable UI boundaries are defined in [contracts/ui.md](contracts/ui.md).
+
+## Validation notes
+
+- Type checking, unit tests, production build, focused E2E tests, and the complete E2E suite pass after the redesign.
+- The quantitative usability and stakeholder-perception criteria require real guest observation and stakeholder review; automated browser checks verify the available functional and accessibility-oriented states but do not replace that review.
+- No backend, API, persistence, font, or runtime dependency changes were required.

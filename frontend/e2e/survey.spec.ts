@@ -36,6 +36,7 @@ test("participant must answer required configured formats before advancing", asy
   await page.getByLabel("Identifier").fill("p@example.test");
   await page.getByLabel("Password").fill("Password123!");
   await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("Guest questionnaire")).toBeVisible();
   await expect(page.getByRole("heading", { name: "First page" })).toBeVisible();
   await page.getByRole("button", { name: "Submit and continue" }).click();
   await expect(page.getByText("Response required for: Age")).toBeVisible();
@@ -43,4 +44,5 @@ test("participant must answer required configured formats before advancing", asy
   await page.getByLabel("Choice").selectOption("Yes");
   await page.getByRole("button", { name: "Submit and continue" }).click();
   await expect(page.getByRole("heading", { name: "Complete" })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Your survey is complete.");
 });
