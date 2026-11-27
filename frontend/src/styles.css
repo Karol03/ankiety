@@ -141,6 +141,97 @@ select:focus-visible {
   max-width: 600px;
 }
 
+.admin-panel {
+  width: min(100%, 1180px);
+  margin: 40px auto 0;
+}
+
+.admin-panel-header,
+.section-heading,
+.button-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.admin-panel-header {
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+
+.admin-panel-header h1 {
+  font-size: clamp(2.2rem, 5vw, 4rem);
+}
+
+.admin-statistics {
+  width: 100%;
+  margin-top: 0;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 28px 0;
+}
+
+.metric-card,
+.summary-card {
+  border: 1px solid var(--stone);
+  background: rgba(255, 255, 255, 0.24);
+  padding: 18px;
+}
+
+.metric-card span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.metric-card strong {
+  display: block;
+  margin-top: 8px;
+  color: var(--forest);
+  font-size: 1.8rem;
+  font-weight: 500;
+}
+
+.summary-card {
+  margin-top: 14px;
+}
+
+.summary-card h3 {
+  margin: 4px 0;
+  color: var(--forest);
+}
+
+.summary-card pre {
+  overflow: auto;
+  padding: 12px;
+  background: var(--stone);
+  white-space: pre-wrap;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 720px) {
+  .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
 .page-intro {
   display: grid;
   gap: 14px;

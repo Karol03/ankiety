@@ -1,6 +1,6 @@
 from typing import Annotated, Literal, Union
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class ResponseInput(BaseModel):
@@ -16,10 +16,34 @@ class PageSubmissionRequest(BaseModel):
 
 class TextResponseFormat(BaseModel):
     kind: Literal["text"]
+    max_length: int = Field(default=2000, gt=0, le=10000)
 
 
 class NumberResponseFormat(BaseModel):
     kind: Literal["number"]
+    unit: str | None = Field(default=None, max_length=64)
+
+    @model_validator(mode="after")
+    def normalize_unit(self) -> "NumberResponseFormat":
+        if self.unit is not None:
+            self.unit = self.unit.strip() or None
+        return self
+
+
+class ScaleResponseFormat(BaseModel):
+    kind: Literal["scale"]
+    min: int
+    max: int
+    min_label: str | None = Field(default=None, max_length=64)
+    max_label: str | None = Field(default=None, max_length=64)
+
+    @model_validator(mode="after")
+    def validate_bounds(self) -> "ScaleResponseFormat":
+        if self.min >= self.max:
+            raise ValueError("Scale minimum must be less than maximum")
+        self.min_label = self.min_label.strip() or None if self.min_label is not None else None
+        self.max_label = self.max_label.strip() or None if self.max_label is not None else None
+        return self
 
 
 class ChoiceResponseFormat(BaseModel):
@@ -28,7 +52,7 @@ class ChoiceResponseFormat(BaseModel):
 
 
 ResponseFormat = Annotated[
-    Union[TextResponseFormat, NumberResponseFormat, ChoiceResponseFormat],
+    Union[TextResponseFormat, NumberResponseFormat, ScaleResponseFormat, ChoiceResponseFormat],
     Field(discriminator="kind"),
 ]
 

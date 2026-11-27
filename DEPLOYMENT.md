@@ -11,7 +11,15 @@ The secret configuration must be kept outside the repository in `/opt/.env`:
 cp .env.example /opt/.env
 ```
 
-Set `CLOUDFLARE_TUNNEL_TOKEN` in `/opt/.env`, then run:
+Set `CLOUDFLARE_TUNNEL_TOKEN` and `OPENAI_API_KEY` in `/opt/.env`, then run.
+`OPENAI_API_KEY` is consumed only by the backend for administrator presentation
+generation; it is never included in the frontend build or browser responses.
+
+```bash
+grep -q '^OPENAI_API_KEY=.' /opt/.env
+```
+
+Then run:
 
 ```bash
 bash scripts/install-and-verify.sh

@@ -7,8 +7,14 @@ export default function AdminQuestionsPage() {
   const [pageId, setPageId] = useState("");
   const [prompt, setPrompt] = useState("");
   const [position, setPosition] = useState(1);
-  const [format, setFormat] = useState<"text" | "number" | "choice">("text");
+  const [format, setFormat] = useState<"text" | "number" | "choice" | "scale">("text");
   const [options, setOptions] = useState("");
+  const [maxLength, setMaxLength] = useState(2000);
+  const [unit, setUnit] = useState("");
+  const [scaleMin, setScaleMin] = useState(1);
+  const [scaleMax, setScaleMax] = useState(5);
+  const [scaleMinLabel, setScaleMinLabel] = useState("");
+  const [scaleMaxLabel, setScaleMaxLabel] = useState("");
   const [required, setRequired] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -21,7 +27,13 @@ export default function AdminQuestionsPage() {
         page_id: pageId,
         position,
         prompt,
-        response_format: format === "choice" ? { kind: format, options: options.split(",").map((option) => option.trim()).filter(Boolean) } : { kind: format },
+        response_format: format === "choice"
+          ? { kind: format, options: options.split(",").map((option) => option.trim()).filter(Boolean) }
+          : format === "text"
+            ? { kind: format, max_length: maxLength }
+            : format === "number"
+              ? { kind: format, unit: unit || null }
+              : { kind: format, min: scaleMin, max: scaleMax, min_label: scaleMinLabel || null, max_label: scaleMaxLabel || null },
         required,
       })});
       setMessage("Question added."); setPrompt("");
@@ -36,8 +48,16 @@ export default function AdminQuestionsPage() {
       <input aria-label="Question prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Question prompt" required />
       <input aria-label="Question position" type="number" min="1" value={position} onChange={(e) => setPosition(Number(e.target.value))} required />
       <select aria-label="Response format" value={format} onChange={(e) => setFormat(e.target.value as typeof format)}>
-        <option value="text">Text</option><option value="number">Number</option><option value="choice">Choice</option>
+        <option value="text">Text</option><option value="number">Number</option><option value="scale">Scale</option><option value="choice">Choice</option>
       </select>
+      {format === "text" && <input aria-label="Character limit" type="number" min="1" max="10000" value={maxLength} onChange={(e) => setMaxLength(Number(e.target.value))} />}
+      {format === "number" && <input aria-label="Measurement unit" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="kg, EUR, minutes" />}
+      {format === "scale" && <div className="form-grid">
+        <input aria-label="Scale minimum" type="number" value={scaleMin} onChange={(e) => setScaleMin(Number(e.target.value))} />
+        <input aria-label="Scale maximum" type="number" value={scaleMax} onChange={(e) => setScaleMax(Number(e.target.value))} />
+        <input aria-label="Scale minimum label" value={scaleMinLabel} onChange={(e) => setScaleMinLabel(e.target.value)} placeholder="Minimum label" />
+        <input aria-label="Scale maximum label" value={scaleMaxLabel} onChange={(e) => setScaleMaxLabel(e.target.value)} placeholder="Maximum label" />
+      </div>}
       {format === "choice" && <input aria-label="Choice options" value={options} onChange={(e) => setOptions(e.target.value)} placeholder="Option 1, Option 2" required />}
       <label><input type="checkbox" checked={required} onChange={(e) => setRequired(e.target.checked)} /> Required</label>
       <button type="submit">Add question</button>

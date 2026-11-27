@@ -1,0 +1,30 @@
+import { api } from "./apiClient";
+import type { PresentationResult, StatisticsConfiguration, StatisticsSnapshot } from "../types/api";
+
+export function getStatisticsConfiguration() {
+  return api<StatisticsConfiguration>("/admin/statistics/configuration");
+}
+
+export function saveStatisticsConfiguration(
+  configuration: Pick<StatisticsConfiguration, "selected_question_ids" | "compilation_rules" | "revision">,
+) {
+  return api<StatisticsConfiguration>("/admin/statistics/configuration", {
+    method: "PUT",
+    body: JSON.stringify(configuration),
+  });
+}
+
+export function getStatistics() {
+  return api<StatisticsSnapshot>("/admin/statistics");
+}
+
+export function refreshStatistics() {
+  return api<StatisticsSnapshot>("/admin/statistics/refresh", { method: "POST" });
+}
+
+export function createPresentation(snapshotId: string) {
+  return api<PresentationResult>("/admin/statistics/present", {
+    method: "POST",
+    body: JSON.stringify({ snapshot_id: snapshotId }),
+  });
+}

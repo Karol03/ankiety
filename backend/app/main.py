@@ -30,7 +30,7 @@ def startup() -> None:
 @app.middleware("http")
 async def no_cache_survey(request: Request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith("/api/survey"):
+    if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
     return response
 

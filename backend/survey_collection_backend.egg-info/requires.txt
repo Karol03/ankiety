@@ -3,6 +3,8 @@ uvicorn[standard]<1,>=0.30
 pydantic<3,>=2.8
 argon2-cffi<26,>=23.1
 python-dotenv<2,>=1.0
+openai<2,>=1.60
+weasyprint<70,>=62
 
 [dev]
 httpx<1,>=0.27

@@ -1,9 +1,22 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from app.api.dependencies import current_session, require_admin, require_csrf
 from app.schemas.admin import QuestionCreate
+from app.schemas.statistics import (
+    PresentationResponse,
+    StatisticsConfigurationRequest,
+    StatisticsConfigurationResponse,
+    StatisticsSnapshotResponse,
+)
 from app.schemas.survey import AdminPageResponse
 from app.services.admin_service import create_question, list_pages
+from app.services.presentation_service import create_presentation, get_presentation
+from app.services.statistics_service import (
+    calculate_snapshot,
+    get_configuration,
+    latest_snapshot,
+    save_configuration,
+)
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -22,3 +35,64 @@ def question(data: QuestionCreate, session: dict = Depends(current_session)) -> 
         return create_question(data.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/statistics/configuration", response_model=StatisticsConfigurationResponse)
+def statistics_configuration(session: dict = Depends(current_session)) -> dict:
+    require_admin(session)
+    return get_configuration()
+
+
+@router.put("/statistics/configuration", response_model=StatisticsConfigurationResponse)
+def update_statistics_configuration(
+    data: StatisticsConfigurationRequest, session: dict = Depends(current_session)
+) -> dict:
+    require_admin(session)
+    require_csrf(session)
+    try:
+        return save_configuration(data.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/statistics", response_model=StatisticsSnapshotResponse)
+def statistics(session: dict = Depends(current_session)) -> dict:
+    require_admin(session)
+    return latest_snapshot()
+
+
+@router.post("/statistics/refresh", response_model=StatisticsSnapshotResponse)
+def refresh_statistics(session: dict = Depends(current_session)) -> dict:
+    require_admin(session)
+    require_csrf(session)
+    try:
+        return calculate_snapshot()
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/statistics/present", response_model=PresentationResponse)
+def present_statistics(data: dict[str, str], session: dict = Depends(current_session)) -> dict:
+    require_admin(session)
+    require_csrf(session)
+    try:
+        return create_presentation(data.get("snapshot_id", ""))
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/statistics/presentations/{job_id}.pdf")
+def download_presentation(job_id: str, session: dict = Depends(current_session)) -> Response:
+    require_admin(session)
+    try:
+        content, filename = get_presentation(job_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return Response(
+        content=content,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+        },
+    )

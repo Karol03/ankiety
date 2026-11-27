@@ -55,3 +55,39 @@ CREATE TABLE IF NOT EXISTS response_snapshots (
   prompt_snapshot TEXT NOT NULL,
   response_value TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS statistics_configurations (
+  id TEXT PRIMARY KEY,
+  event_key TEXT NOT NULL UNIQUE,
+  selected_question_ids TEXT NOT NULL,
+  compilation_rules TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS statistics_snapshots (
+  id TEXT PRIMARY KEY,
+  configuration_id TEXT NOT NULL REFERENCES statistics_configurations(id),
+  dataset_as_of TEXT NOT NULL,
+  extracted_at TEXT NOT NULL,
+  invited_count INTEGER NOT NULL,
+  submission_count INTEGER NOT NULL,
+  completed_count INTEGER NOT NULL,
+  incomplete_count INTEGER NOT NULL,
+  completion_rate REAL,
+  state TEXT NOT NULL CHECK (state IN ('ready', 'empty', 'unavailable', 'failed')),
+  headline_json TEXT NOT NULL,
+  question_summaries_json TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS presentation_jobs (
+  id TEXT PRIMARY KEY,
+  snapshot_id TEXT NOT NULL REFERENCES statistics_snapshots(id),
+  state TEXT NOT NULL CHECK (state IN ('queued', 'generating', 'ready', 'failed')),
+  model TEXT,
+  created_at TEXT NOT NULL,
+  completed_at TEXT,
+  error_code TEXT,
+  error_message TEXT
+);

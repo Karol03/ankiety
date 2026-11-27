@@ -4,7 +4,7 @@ import MobileOnlyGuard from "./components/MobileOnlyGuard";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import SurveyPage from "./pages/survey/SurveyPage";
-import AdminQuestionsPage from "./pages/admin/AdminQuestionsPage";
+import AdminPanelPage from "./pages/admin/AdminPanelPage";
 import { ensureAuthCsrf, login, logout, me, register } from "./services/authClient";
 import type { Account, Progress } from "./types/api";
 
@@ -25,15 +25,22 @@ export default function App() {
   }
   async function signOut() { await logout(); setAccount(null); setNext(null); }
   if (!account) return <MobileOnlyGuard>{registering ? <RegisterPage onRegister={signUp} onBack={() => setRegistering(false)} /> : <LoginPage onLogin={signIn} onRegister={() => setRegistering(true)} />}</MobileOnlyGuard>;
+  const panelRoute = window.location.pathname === "/panel" || window.location.pathname.startsWith("/panel/");
   return <AppShell account={account} onLogout={signOut}>
     {account.role === "administrator" ? (
       <>
         <div className="role-switcher">
-          <button className="button button-secondary" onClick={() => setAdmin(!admin)}>
-            {admin ? "Return to survey" : "Open administration"}
+          <button className="button button-secondary" onClick={() => {
+            if (panelRoute) {
+              window.location.href = "/";
+            } else {
+              setAdmin(!admin);
+            }
+          }}>
+            {panelRoute || admin ? "Return to survey" : "Open administration"}
           </button>
         </div>
-        {admin ? <AdminQuestionsPage /> : <SurveyPage initial={next!} />}
+        {panelRoute || admin ? <AdminPanelPage /> : <SurveyPage initial={next!} />}
       </>
     ) : <MobileOnlyGuard><SurveyPage initial={next!} /></MobileOnlyGuard>}
   </AppShell>;

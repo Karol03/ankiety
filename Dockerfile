@@ -17,6 +17,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       libpango-1.0-0 \
+       libpangoft2-1.0-0 \
+       libharfbuzz0b \
+       libfontconfig1 \
+       fonts-dejavu \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY backend/pyproject.toml backend/
 RUN python -m pip install --upgrade pip \
     && python -m pip install ./backend

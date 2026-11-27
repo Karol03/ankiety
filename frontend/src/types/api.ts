@@ -16,3 +16,53 @@ export type AuthState = components["schemas"]["AuthResponse"] & {
 };
 export type PageSubmission = components["schemas"]["PageSubmissionResponse"];
 export type AdminPage = components["schemas"]["AdminPageResponse"];
+
+export type AdminResponseFormat =
+  | { kind: "text"; max_length: number }
+  | { kind: "number"; unit?: string | null }
+  | { kind: "scale"; min: number; max: number; min_label?: string | null; max_label?: string | null }
+  | { kind: "choice"; options: string[] };
+
+export type StatisticsConfiguration = {
+  id: string;
+  event_key: string;
+  selected_question_ids: string[];
+  compilation_rules: Record<string, unknown>;
+  revision: number;
+  updated_at: string;
+};
+
+export type StatisticsSnapshot = {
+  id: string | null;
+  state: "ready" | "empty" | "unavailable" | "failed";
+  dataset_as_of: string | null;
+  extracted_at: string | null;
+  headline: {
+    invited_count?: number;
+    submission_count?: number;
+    completed_count?: number;
+    incomplete_count?: number;
+    completion_rate?: number | null;
+    refresh_context?: string;
+    event_context?: string;
+  };
+  question_summaries: Array<{
+    question_id: string;
+    question_revision: number;
+    prompt: string;
+    kind: string;
+    response_count: number;
+    missing_count: number;
+    distribution?: Record<string, number>;
+    numeric?: { count: number; minimum: number | null; maximum: number | null; average: number | null };
+    text?: { count: number; max_length: number };
+    unit?: string | null;
+  }>;
+};
+
+export type PresentationResult = {
+  job_id: string;
+  state: "ready" | "failed";
+  download_url?: string;
+  error?: string;
+};

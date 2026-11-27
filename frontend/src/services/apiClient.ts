@@ -27,6 +27,16 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     const body = await response.json().catch(() => ({}));
     throw new Error(body.detail ?? body.message ?? `Request failed (${response.status})`);
   }
+
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
+}
+
+export async function apiBlob(path: string): Promise<Blob> {
+  const response = await fetch(`${baseUrl}${path}`, { credentials: "include" });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.detail ?? body.message ?? `Request failed (${response.status})`);
+  }
+  return response.blob();
 }
