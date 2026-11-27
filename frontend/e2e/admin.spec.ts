@@ -1,24 +1,24 @@
-import { test, expect } from "@playwright/test";
+﻿import { test, expect } from "@playwright/test";
 
 test("participant cannot see administrator controls before authentication", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Zaloguj się" })).toBeVisible();
 });
 
 test("administrator can open the panel sign-in flow on desktop", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
-  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Authentication required" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Uwierzytelnienie jest wymagane" } }));
   await page.goto("/panel");
 
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Continue on mobile" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Zaloguj się" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kontynuuj na urządzeniu mobilnym" })).toHaveCount(0);
 });
 
 test("administrator sign-in form stays within the desktop viewport", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
-  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Authentication required" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Uwierzytelnienie jest wymagane" } }));
   await page.goto("/panel");
 
   const dimensions = await page.evaluate(() => ({
@@ -26,15 +26,15 @@ test("administrator sign-in form stays within the desktop viewport", async ({ pa
     viewportWidth: document.documentElement.clientWidth,
   }));
   expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth);
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  await expect(page.getByLabel("Identifier")).toBeVisible();
-  await expect(page.getByLabel("Password")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Zaloguj się" })).toBeVisible();
+  await expect(page.getByLabel("Identyfikator")).toBeVisible();
+  await expect(page.getByLabel("Hasło")).toBeVisible();
 });
 
 test("administrator can sign in to the panel from desktop", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
-  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Authentication required" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Uwierzytelnienie jest wymagane" } }));
   await page.route("**/api/auth/login", async (route) => route.fulfill({
     json: {
       account: { id: "a1", identifier: "admin@example.test", role: "administrator" },
@@ -43,28 +43,28 @@ test("administrator can sign in to the panel from desktop", async ({ page }) => 
   }));
   await page.route("**/api/admin/participants", async (route) => route.fulfill({ json: { participants: [] } }));
   await page.goto("/panel");
-  await page.getByLabel("Identifier").fill("admin@example.test");
-  await page.getByLabel("Password").fill("Password123!");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Identyfikator").fill("admin@example.test");
+  await page.getByLabel("Hasło").fill("Hasło123!");
+  await page.getByRole("button", { name: "Zaloguj się" }).click();
 
-  await expect(page.getByRole("heading", { name: "Administration panel" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Panel administracyjny" })).toBeVisible();
 });
 
 test("administrator can retry after invalid desktop panel credentials", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
-  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Authentication required" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Uwierzytelnienie jest wymagane" } }));
   await page.route("**/api/auth/login", async (route) => route.fulfill({
     status: 401,
-    json: { message: "Invalid credentials" },
+    json: { message: "Nieprawidłowe dane logowania" },
   }));
   await page.goto("/panel");
-  await page.getByLabel("Identifier").fill("admin@example.test");
-  await page.getByLabel("Password").fill("wrong-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Identyfikator").fill("admin@example.test");
+  await page.getByLabel("Hasło").fill("wrong-password");
+  await page.getByRole("button", { name: "Zaloguj się" }).click();
 
-  await expect(page.getByRole("alert")).toHaveText("Invalid credentials");
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
+  await expect(page.getByRole("alert")).toHaveText("Nieprawidłowe dane logowania");
+  await expect(page.getByRole("button", { name: "Zaloguj się" })).toBeEnabled();
 });
 
 test("administrator panel stays reachable without desktop overflow", async ({ page }) => {
@@ -84,9 +84,9 @@ test("administrator panel stays reachable without desktop overflow", async ({ pa
     viewportWidth: document.documentElement.clientWidth,
   }));
   expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth);
-  await expect(page.getByRole("heading", { name: "Administration panel" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Participants" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Questions" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Panel administracyjny" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Uczestnicy" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pytania" })).toBeVisible();
 });
 
 test("administrator can configure a choice question", async ({ page }) => {
@@ -110,13 +110,13 @@ test("administrator can configure a choice question", async ({ page }) => {
     await route.fulfill({ status: 201, json: { id: "q1", revision: 1, ...body } });
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "Admin" }).click();
-  await page.getByLabel("Survey page").selectOption("page-1");
-  await page.getByLabel("Question prompt").fill("Continue?");
-  await page.getByLabel("Response format").selectOption("choice");
-  await page.getByLabel("Choice options").fill("Yes, No");
-  await page.getByRole("button", { name: "Add question" }).click();
-  await expect(page.getByText("Question added.")).toBeVisible();
+  await page.getByRole("button", { name: "Otwórz administrację" }).click();
+  await page.getByLabel("Strona ankiety").selectOption("page-1");
+  await page.getByLabel("Treść pytania").fill("Continue?");
+  await page.getByLabel("Format odpowiedzi").selectOption("choice");
+  await page.getByLabel("Opcje wyboru").fill("Yes, No");
+  await page.getByRole("button", { name: "Dodaj pytanie" }).click();
+  await expect(page.getByText("Pytanie zostało dodane.")).toBeVisible();
 });
 
 test("administrator can edit an existing list-choose question", async ({ page }) => {
@@ -146,11 +146,11 @@ test("administrator can edit an existing list-choose question", async ({ page })
     await route.fulfill({ status: 200, json: { id: "q1", revision: 2, ...body } });
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "Admin" }).click();
-  await page.getByLabel("Existing question").selectOption("q1");
-  await page.getByLabel("List options").fill("Beta\nGamma");
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByText("Question updated.")).toBeVisible();
+  await page.getByRole("button", { name: "Otwórz administrację" }).click();
+  await page.getByLabel("Istniejące pytanie").selectOption("q1");
+  await page.getByLabel("Opcje listy").fill("Beta\nGamma");
+  await page.getByRole("button", { name: "Zapisz zmiany" }).click();
+  await expect(page.getByText("Pytanie zostało zaktualizowane.")).toBeVisible();
 });
 
 test("administrator can disable and enable registration", async ({ page }) => {
@@ -172,14 +172,14 @@ test("administrator can disable and enable registration", async ({ page }) => {
     await route.fulfill({ json: state });
   });
   await page.goto("/panel");
-  await page.getByRole("button", { name: "Configuration" }).click();
-  await expect(page.getByTestId("registration-state")).toHaveText("Open");
-  await page.getByRole("button", { name: "Disable registration" }).click();
-  await expect(page.getByTestId("registration-state")).toHaveText("Closed");
-  await page.getByLabel("Registration duration").fill("2");
-  await page.getByLabel("Duration unit").selectOption("hours");
-  await page.getByRole("button", { name: "Enable registration" }).click();
-  await expect(page.getByTestId("registration-state")).toContainText("Open until");
+  await page.getByRole("button", { name: "Konfiguracja" }).click();
+  await expect(page.getByTestId("registration-state")).toHaveText("Otwarta");
+  await page.getByRole("button", { name: "Wyłącz rejestrację" }).click();
+  await expect(page.getByTestId("registration-state")).toHaveText("Zamknięta");
+  await page.getByLabel("Czas trwania rejestracji").fill("2");
+  await page.getByLabel("Jednostka czasu").selectOption("hours");
+  await page.getByRole("button", { name: "Włącz rejestrację" }).click();
+  await expect(page.getByTestId("registration-state")).toContainText("Otwarta do");
 });
 
 test("administrator configures number range and units and sees min>max rejected", async ({ page }) => {
@@ -198,25 +198,25 @@ test("administrator configures number range and units and sees min>max rejected"
     }
     const body = route.request().postDataJSON();
     if (body.response_format.min > body.response_format.max) {
-      await route.fulfill({ status: 422, json: { message: "Number minimum must not exceed maximum" } });
+      await route.fulfill({ status: 422, json: { message: "Minimum liczby nie może być większe od maksimum" } });
       return;
     }
     saved.push(body.response_format);
     await route.fulfill({ status: 201, json: { id: "q1", revision: 1, ...body } });
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "Admin" }).click();
-  await page.getByLabel("Survey page").selectOption("page-1");
-  await page.getByLabel("Question prompt").fill("Weight");
-  await page.getByLabel("Response format").selectOption("number");
-  await page.getByLabel("Minimum", { exact: true }).fill("10");
-  await page.getByLabel("Maximum", { exact: true }).fill("5");
-  await page.getByLabel("Units").fill("kg, lb");
-  await page.getByRole("button", { name: "Add question" }).click();
-  await expect(page.getByText("Question added.")).toHaveCount(0);
-  await page.getByLabel("Minimum", { exact: true }).fill("30");
-  await page.getByLabel("Maximum", { exact: true }).fill("250");
-  await page.getByRole("button", { name: "Add question" }).click();
-  await expect(page.getByText("Question added.")).toBeVisible();
+  await page.getByRole("button", { name: "Otwórz administrację" }).click();
+  await page.getByLabel("Strona ankiety").selectOption("page-1");
+  await page.getByLabel("Treść pytania").fill("Weight");
+  await page.getByLabel("Format odpowiedzi").selectOption("number");
+  await page.getByLabel("Wartość minimalna", { exact: true }).fill("10");
+  await page.getByLabel("Wartość maksymalna", { exact: true }).fill("5");
+  await page.getByLabel("Jednostki").fill("kg, lb");
+  await page.getByRole("button", { name: "Dodaj pytanie" }).click();
+  await expect(page.getByText("Pytanie dodane.")).toHaveCount(0);
+  await page.getByLabel("Wartość minimalna", { exact: true }).fill("30");
+  await page.getByLabel("Wartość maksymalna", { exact: true }).fill("250");
+  await page.getByRole("button", { name: "Dodaj pytanie" }).click();
+  await expect(page.getByText("Pytanie zostało dodane.")).toBeVisible();
   expect(saved[0]).toMatchObject({ kind: "number", min: 30, max: 250, units: ["kg", "lb"] });
 });

@@ -7,7 +7,7 @@ def test_logout_requires_authentication(client):
     assert response.status_code == 401
     assert response.json() == {
         "code": "authentication_required",
-        "message": "Authentication required",
+        "message": "Uwierzytelnienie jest wymagane",
         "field_errors": {},
     }
 
@@ -86,7 +86,7 @@ def test_registration_closed_blocks_signup_but_not_login(client):
     _set_registration(client, enabled=False)
 
     status = client.get("/api/auth/registration-status").json()
-    assert status["open"] is False and status["message"] == "We don't want you here. Get out of here."
+    assert status["open"] is False and status["message"] == "Nie chcemy Cię tutaj. Prosimy wyjść."
 
     blocked = _register(client, "new@test.local")
     assert blocked.status_code == 403
@@ -138,7 +138,7 @@ def test_register_validation_errors(client):
         res = _register(client, name=bad)
         assert res.status_code == 422
         assert res.json()["code"] == "invalid_name"
-        assert res.json()["message"] == "Please enter a valid name"
+        assert res.json()["message"] == "Wpisz prawidłowe imię i nazwisko"
 
 
 def test_duplicate_name_and_username(client):
@@ -146,18 +146,18 @@ def test_duplicate_name_and_username(client):
     same_name = _register(client, "other", name="ANNA")
     assert same_name.status_code == 409
     assert same_name.json()["code"] == "name_exists"
-    assert same_name.json()["message"] == "This name already exists"
+    assert same_name.json()["message"] == "To imię i nazwisko jest już zajęte"
     same_user = _register(client, "ANNA_K", name="Bella")
     assert same_user.status_code == 409
     assert same_user.json()["code"] == "identifier_exists"
-    assert same_user.json()["message"] == "This username is already registered"
+    assert same_user.json()["message"] == "Ta nazwa użytkownika jest już zarejestrowana"
 
 
 def test_weak_password_rejected_and_ordering(client):
     weak = _register(client, "bella_k", name="Bella", password="password123")
     assert weak.status_code == 422
     assert weak.json()["code"] == "weak_password"
-    assert weak.json()["message"] == "The provided password is already in use"
+    assert weak.json()["message"] == "Podane hasło jest już używane"
     assert _register(client, "anna_k").status_code == 201
     # name duplicate is reported before a weak password
     assert _register(client, "x_k", name="Anna", password="password123").json()["code"] == "name_exists"

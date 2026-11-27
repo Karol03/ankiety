@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { pl } from "../../i18n/pl";
 
 export default function LoginPage({
   onLogin,
@@ -20,25 +21,25 @@ export default function LoginPage({
   return (
     <main className="card auth-card">
       <div className="page-intro">
-        <span className="eyebrow">Private dinner / guest access</span>
-        <h1>Sign in</h1>
-        <p className="editorial-lede">Your place is reserved. Enter your details to continue.</p>
+        <span className="eyebrow">{pl.auth.eyebrow}</span>
+        <h1>{pl.auth.signIn}</h1>
+        <p className="editorial-lede">{pl.auth.signInLead}</p>
       </div>
       <form onSubmit={submit}>
         <label className="field">
-          <span className="field-label">Identifier</span>
-          <input aria-label="Identifier" value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="Identifier" />
+          <span className="field-label">{pl.auth.identifier}</span>
+          <input aria-label={pl.auth.identifier} value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={pl.auth.identifier} />
         </label>
         <label className="field">
-          <span className="field-label">Password</span>
-          <input aria-label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" />
+          <span className="field-label">{pl.auth.password}</span>
+          <input aria-label={pl.auth.password} type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={pl.auth.password} />
         </label>
-        <button className="button button-primary" type="submit">Sign in</button>
+        <button className="button button-primary" type="submit">{pl.auth.signIn}</button>
       </form>
       {error && <p className="message error" role="alert">{error}</p>}
       {registrationClosedMessage
         ? <p className="message error" data-testid="registration-closed">{registrationClosedMessage}</p>
-        : <button className="button button-link" onClick={onRegister}>Create an account</button>}
+        : <button className="button button-link" onClick={onRegister}>{pl.auth.createAccount}</button>}
     </main>
   );
 }

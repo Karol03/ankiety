@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+﻿import { test, expect } from "@playwright/test";
 
 async function mockAdmin(page: import("@playwright/test").Page) {
   await page.route("**/api/auth/csrf", (route) => route.fulfill({ json: { csrf_token: "csrf" } }));
@@ -27,9 +27,9 @@ async function mockAdmin(page: import("@playwright/test").Page) {
 test("administrator can review progress without raw responses in the list", async ({ page }) => {
   await mockAdmin(page);
   await page.goto("/panel");
-  await expect(page.getByRole("heading", { name: "Participants" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Uczestnicy" })).toBeVisible();
   await expect(page.getByText("guest@example.test")).toBeVisible();
-  await expect(page.getByText("1 of 2 questions answered")).toBeVisible();
+  await expect(page.getByText("Udzielono odpowiedzi na 1 z 2 pytań")).toBeVisible();
   await expect(page.getByText("Ada")).not.toBeVisible();
 });
 
@@ -44,7 +44,7 @@ test("administrator must open a profile before seeing responses", async ({ page 
     },
   }));
   await page.goto("/panel");
-  await page.getByRole("button", { name: "Open profile" }).click();
+  await page.getByRole("button", { name: "Otwórz profil" }).click();
   await expect(page.getByRole("heading", { name: "guest@example.test" })).toBeVisible();
   await expect(page.getByText("Yes")).toBeVisible();
 });
@@ -61,12 +61,12 @@ test("administrator can cancel and confirm destructive removal", async ({ page }
     await route.fulfill({ json: { id: "p1", identifier: "guest@example.test", status: "active", responses: [] } });
   });
   await page.goto("/panel");
-  await page.getByRole("button", { name: "Remove" }).click();
-  await expect(page.getByRole("heading", { name: "Remove guest@example.test?" })).toBeVisible();
-  await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(page.getByRole("heading", { name: "Remove guest@example.test?" })).not.toBeVisible();
-  await page.getByRole("button", { name: "Remove" }).click();
-  await page.getByRole("button", { name: "Confirm removal" }).click();
+  await page.getByRole("button", { name: "Usuń" }).click();
+  await expect(page.getByRole("heading", { name: "Usunąć guest@example.test?" })).toBeVisible();
+  await page.getByRole("button", { name: "Anuluj" }).click();
+  await expect(page.getByRole("heading", { name: "Usunąć guest@example.test?" })).not.toBeVisible();
+  await page.getByRole("button", { name: "Usuń" }).click();
+  await page.getByRole("button", { name: "Potwierdź usunięcie" }).click();
   await expect.poll(() => removed).toBe(true);
-  await expect(page.getByText("Participant and responses removed.")).toBeVisible();
+  await expect(page.getByText("Uczestnik i jego odpowiedzi zostały usunięte.")).toBeVisible();
 });

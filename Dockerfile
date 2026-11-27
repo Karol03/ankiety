@@ -31,6 +31,7 @@ RUN python -m pip install --upgrade pip \
     && python -m pip install ./backend
 
 COPY backend/ backend/
+RUN python backend/scripts/build_name_index.py backend/app/data/name_index.txt.gz
 COPY --from=frontend-build /build/frontend/dist/ /app/backend/static/
 
 RUN useradd --create-home --uid 10001 appuser \

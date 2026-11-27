@@ -70,7 +70,7 @@ export default function AdminQuestionsPage() {
         const duplicate = optionLabels.find((option, index) =>
           !option || optionLabels.slice(0, index).some((previous) => previous.toLocaleLowerCase() === option.toLocaleLowerCase()));
         if (duplicate !== undefined) {
-          throw new Error("List options must be non-blank and unique.");
+          throw new Error("Opcje listy nie mogą być puste ani się powtarzać.");
         }
       }
       const payload = {
@@ -93,7 +93,7 @@ export default function AdminQuestionsPage() {
       setQuestions((current) => editingId
         ? current.map((question) => question.id === saved.id ? saved : question)
         : [...current, saved]);
-      setMessage(editingId ? "Question updated." : "Question added.");
+      setMessage(editingId ? "Pytanie zostało zaktualizowane." : "Pytanie zostało dodane.");
       resetForm();
     } catch (e) {
       const message = (e as Error).message;
@@ -102,46 +102,46 @@ export default function AdminQuestionsPage() {
     }
   }
   return <main className="card">
-    <h1>Question administration</h1>
+    <h1>Administracja pytaniami</h1>
     <label>
-      <span className="field-label">Edit an existing question</span>
-      <select aria-label="Existing question" value={editingId} onChange={(e) => {
+      <span className="field-label">Edytuj istniejące pytanie</span>
+      <select aria-label="Istniejące pytanie" value={editingId} onChange={(e) => {
         const selected = questions.find((question) => question.id === e.target.value);
         if (selected) loadQuestion(selected);
         else resetForm();
       }}>
-        <option value="">Create a new question</option>
+        <option value="">Utwórz nowe pytanie</option>
         {questions.map((question) => <option key={question.id} value={question.id}>{question.prompt}</option>)}
       </select>
     </label>
     <form onSubmit={submit}>
-      <select aria-label="Survey page" value={pageId} onChange={(e) => setPageId(e.target.value)} required>
-        <option value="">Choose a page</option>{pages.map((page) => <option key={page.id} value={page.id}>{page.position}. {page.title}</option>)}
+      <select aria-label="Strona ankiety" value={pageId} onChange={(e) => setPageId(e.target.value)} required>
+        <option value="">Wybierz stronę</option>{pages.map((page) => <option key={page.id} value={page.id}>{page.position}. {page.title}</option>)}
       </select>
-      <input aria-label="Question prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Question prompt" required />
-      <input aria-label="Question position" type="number" min="1" value={position} onChange={(e) => setPosition(Number(e.target.value))} required />
-      <select aria-label="Response format" value={format} onChange={(e) => setFormat(e.target.value as typeof format)}>
-        <option value="text">Text</option><option value="number">Number</option><option value="scale">Scale</option><option value="choice">Choice</option><option value="list-choose">List choose</option>
+      <input aria-label="Treść pytania" value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Treść pytania" required />
+      <input aria-label="Pozycja pytania" type="number" min="1" value={position} onChange={(e) => setPosition(Number(e.target.value))} required />
+      <select aria-label="Format odpowiedzi" value={format} onChange={(e) => setFormat(e.target.value as typeof format)}>
+        <option value="text">Tekst</option><option value="number">Liczba</option><option value="scale">Skala</option><option value="choice">Wybór</option><option value="list-choose">Lista wyboru</option>
       </select>
-      {format === "text" && <input aria-label="Character limit" type="number" min="1" max="10000" value={maxLength} onChange={(e) => setMaxLength(Number(e.target.value))} />}
+      {format === "text" &&       <input aria-label="Limit znaków" type="number" min="1" max="10000" value={maxLength} onChange={(e) => setMaxLength(Number(e.target.value))} />}
       {format === "number" && <div className="form-grid">
-        <input aria-label="Minimum" type="number" step="any" value={numberMin} onChange={(e) => setNumberMin(e.target.value)} placeholder="Minimum (optional)" />
-        <input aria-label="Maximum" type="number" step="any" value={numberMax} onChange={(e) => setNumberMax(e.target.value)} placeholder="Maximum (optional)" />
-        <input aria-label="Units" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="Units: kg, EUR, minutes" />
+        <input aria-label="Wartość minimalna" type="number" step="any" value={numberMin} onChange={(e) => setNumberMin(e.target.value)} placeholder="Wartość minimalna (opcjonalnie)" />
+        <input aria-label="Wartość maksymalna" type="number" step="any" value={numberMax} onChange={(e) => setNumberMax(e.target.value)} placeholder="Wartość maksymalna (opcjonalnie)" />
+        <input aria-label="Jednostki" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="Jednostki: kg, EUR, minuty" />
       </div>}
       {format === "scale" && <div className="form-grid">
-        <input aria-label="Scale minimum" type="number" value={scaleMin} onChange={(e) => setScaleMin(Number(e.target.value))} />
-        <input aria-label="Scale maximum" type="number" value={scaleMax} onChange={(e) => setScaleMax(Number(e.target.value))} />
-        <input aria-label="Scale minimum label" value={scaleMinLabel} onChange={(e) => setScaleMinLabel(e.target.value)} placeholder="Minimum label" />
-        <input aria-label="Scale maximum label" value={scaleMaxLabel} onChange={(e) => setScaleMaxLabel(e.target.value)} placeholder="Maximum label" />
+        <input aria-label="Minimum skali" type="number" value={scaleMin} onChange={(e) => setScaleMin(Number(e.target.value))} />
+        <input aria-label="Maksimum skali" type="number" value={scaleMax} onChange={(e) => setScaleMax(Number(e.target.value))} />
+        <input aria-label="Etykieta minimum skali" value={scaleMinLabel} onChange={(e) => setScaleMinLabel(e.target.value)} placeholder="Etykieta minimum" />
+        <input aria-label="Etykieta maksimum skali" value={scaleMaxLabel} onChange={(e) => setScaleMaxLabel(e.target.value)} placeholder="Etykieta maksimum" />
       </div>}
-      {format === "choice" && <input aria-label="Choice options" value={options} onChange={(e) => setOptions(e.target.value)} placeholder="Option 1, Option 2" required />}
+      {format === "choice" && <input aria-label="Opcje wyboru" value={options} onChange={(e) => setOptions(e.target.value)} placeholder="Opcja 1, Opcja 2" required />}
       {format === "list-choose" && <>
-        <textarea aria-label="List options" value={options} onChange={(e) => setOptions(e.target.value)} placeholder={"One option per line"} required />
+        <textarea aria-label="Opcje listy" value={options} onChange={(e) => setOptions(e.target.value)} placeholder={"Jedna opcja w wierszu"} required />
         {optionsError && <p className="message error" role="alert">{optionsError}</p>}
       </>}
-      <label><input type="checkbox" checked={required} onChange={(e) => setRequired(e.target.checked)} /> Required</label>
-      <button type="submit">{editingId ? "Save changes" : "Add question"}</button>
+      <label><input type="checkbox" checked={required} onChange={(e) => setRequired(e.target.checked)} /> Wymagane</label>
+      <button type="submit">{editingId ? "Zapisz zmiany" : "Dodaj pytanie"}</button>
     </form>
     {message && <p className="status">{message}</p>}{error && <p className="error">{error}</p>}
   </main>;

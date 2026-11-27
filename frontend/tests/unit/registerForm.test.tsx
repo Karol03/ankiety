@@ -21,9 +21,9 @@ async function submitForm(onRegister: (n: string, i: string, p: string) => Promi
   });
   const field = (label: string) => container.querySelector(`input[aria-label="${label}"]`) as HTMLInputElement;
   await act(async () => {
-    setValue(field("Name"), "Anna");
-    setValue(field("Username"), "anna1");
-    setValue(field("Password"), "correct horse battery");
+    setValue(field("Imię i nazwisko"), "Anna");
+    setValue(field("Nazwa użytkownika"), "anna1");
+    setValue(field("Hasło"), "correct horse battery");
   });
   await act(async () => {
     container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
@@ -34,7 +34,7 @@ async function submitForm(onRegister: (n: string, i: string, p: string) => Promi
 describe("register form", () => {
   it("requires all three fields", async () => {
     const container = await submitForm(async () => undefined);
-    for (const label of ["Name", "Username", "Password"]) {
+    for (const label of ["Imię i nazwisko", "Nazwa użytkownika", "Hasło"]) {
       expect(container.querySelector(`input[aria-label="${label}"]`)!.hasAttribute("required")).toBe(true);
     }
   });
@@ -46,10 +46,10 @@ describe("register form", () => {
   });
 
   it.each([
-    "Please enter a valid name",
-    "This name already exists",
-    "This username is already registered",
-    "The provided password is already in use",
+    "Wpisz prawidłowe imię i nazwisko",
+    "To imię i nazwisko jest już zajęte",
+    "Ta nazwa użytkownika jest już zarejestrowana",
+    "Podane hasło jest już używane",
   ])("renders server message: %s", async (message) => {
     const container = await submitForm(async () => {
       throw new Error(message);

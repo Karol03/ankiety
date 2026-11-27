@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Question } from "../../types/api";
 import { inputType, numberRangeError, numberUnits } from "./responseFormats";
 import UnitSelect from "./UnitSelect";
+import { pl } from "../../i18n/pl";
 
 type QuestionValue = string | number | { value: number; unit: string } | undefined;
 
@@ -22,19 +23,19 @@ export default function QuestionField({
     <label className="question field">
       <span className="field-label">
         {question.prompt}
-        {question.required && <span className="required-mark" aria-label="required"> *</span>}
+        {question.required && <span className="required-mark" aria-label={pl.common.required}> *</span>}
       </span>
       {question.response_format.kind === "list-choose" ? (
         <div className="list-choose-field">
           <input
             className="control"
-            aria-label={`${question.prompt} search`}
-            placeholder="Search options"
+            aria-label={`${question.prompt} — wyszukiwanie`}
+            placeholder={pl.survey.searchOptions}
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
-          <div className="list-choose-options" role="radiogroup" aria-label={`${question.prompt} options`}>
+          <div className="list-choose-options" role="radiogroup" aria-label={`${question.prompt} — opcje`}>
             {visibleOptions.map((option) => (
               <label className="list-choose-option" key={option}>
                 <input
@@ -48,12 +49,12 @@ export default function QuestionField({
                 <span>{option}</span>
               </label>
             ))}
-            {visibleOptions.length === 0 && <span className="caption">No matching options.</span>}
+            {visibleOptions.length === 0 && <span className="caption">{pl.survey.noMatchingOptions}</span>}
           </div>
         </div>
       ) : question.response_format.kind === "choice" ? (
         <select className="control" value={typeof value === "string" ? value : ""} required={question.required} onChange={(event) => onChange(event.target.value)}>
-          <option value="">Choose an answer</option>
+          <option value="">{pl.survey.chooseAnswer}</option>
           {question.response_format.options.map((option) => <option key={option} value={option}>{option}</option>)}
         </select>
       ) : question.response_format.kind === "number" ? (
@@ -106,7 +107,7 @@ function NumberInput({
         <UnitSelect
           units={units}
           value={unit}
-          label={`${question.prompt} unit`}
+          label={`${question.prompt} — jednostka`}
           onChange={(selected) => { setUnit(selected); emit(number, selected); }}
         />
       </span>

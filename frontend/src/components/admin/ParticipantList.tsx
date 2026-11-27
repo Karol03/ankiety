@@ -17,16 +17,16 @@ export default function ParticipantList({
           <div className="participant-identity">
             <strong>{participant.identifier}</strong>
             <span className="caption">
-              {participant.answered_count} of {participant.question_count} questions answered
+              Udzielono odpowiedzi na {participant.answered_count} z {participant.question_count} pytań
             </span>
           </div>
           <ParticipantProgress questions={participant.questions} />
           <div className="participant-actions">
             <button className="button button-secondary" onClick={() => onProfile(participant)}>
-              Open profile
+              Otwórz profil
             </button>
             <button className="button button-danger" onClick={() => onRemove(participant)}>
-              Remove
+              Usuń
             </button>
           </div>
         </article>

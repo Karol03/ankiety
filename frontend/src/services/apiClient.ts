@@ -7,6 +7,14 @@ export class ApiRequestError extends Error {
   }
 }
 
+const polishFallbacks: Record<string, string> = {
+  authentication_required: "Uwierzytelnienie jest wymagane",
+  forbidden: "Brak uprawnień do wykonania tej czynności",
+  not_found: "Nie znaleziono",
+  database_unavailable: "Baza danych jest zajęta lub niedostępna. Spróbuj ponownie",
+  request_error: "Żądanie nie powiodło się",
+};
+
 export function csrfCookieName(path: string): "survey_auth_csrf" | "survey_csrf" {
   return path.startsWith("/auth/register") || path.startsWith("/auth/login")
     ? "survey_auth_csrf"
@@ -33,7 +41,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw new ApiRequestError(
-      body.detail ?? body.message ?? `Request failed (${response.status})`,
+      polishFallbacks[body.code] ?? body.message ?? body.detail ?? "Żądanie nie powiodło się",
       response.status,
       body.code,
     );
@@ -48,7 +56,7 @@ export async function apiBlob(path: string): Promise<Blob> {
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw new ApiRequestError(
-      body.detail ?? body.message ?? `Request failed (${response.status})`,
+      polishFallbacks[body.code] ?? body.message ?? body.detail ?? "Pobieranie danych nie powiodło się",
       response.status,
       body.code,
     );

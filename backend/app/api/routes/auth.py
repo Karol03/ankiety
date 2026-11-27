@@ -4,6 +4,7 @@ from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response,
 
 from app.api.dependencies import current_session, require_csrf
 from app.api.errors import APIError
+from app.api.messages import CSRF_FAILED
 from app.schemas.registration import RegistrationStatusResponse
 from app.services import registration_service
 from app.services.registration_service import REGISTRATION_CLOSED_MESSAGE, RegistrationClosedError
@@ -47,7 +48,7 @@ def require_auth_csrf(
     header: str | None = Header(default=None, alias="X-CSRF-Token"),
 ) -> None:
     if not auth_csrf or not header or not secrets.compare_digest(auth_csrf, header):
-        raise HTTPException(status_code=403, detail="CSRF validation failed")
+        raise HTTPException(status_code=403, detail=CSRF_FAILED)
 
 
 @router.get("/registration-status", response_model=RegistrationStatusResponse)

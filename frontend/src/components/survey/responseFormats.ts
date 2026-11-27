@@ -10,7 +10,7 @@ export function numberFormatPayload(unitsText: string, minText: string, maxText:
   const units = unitsText.split(",").map((unit) => unit.trim()).filter(Boolean);
   const min = minText.trim() === "" ? null : Number(minText);
   const max = maxText.trim() === "" ? null : Number(maxText);
-  if (min !== null && max !== null && min > max) throw new Error("Number minimum must not exceed maximum");
+  if (min !== null && max !== null && min > max) throw new Error("Minimum liczbowe nie może przekraczać maksimum");
   return {
     kind: "number" as const,
     ...(units.length ? { units, unit: units[0] } : { unit: null }),
@@ -31,8 +31,8 @@ export function numberRangeError(format: ResponseFormat, value: unknown, unit: s
   const below = min != null && value < min;
   const above = max != null && value > max;
   if (!below && !above) return "";
-  const range = min != null && max != null ? `between ${min} and ${max}` : min != null ? `at least ${min}` : `at most ${max}`;
-  return `Enter a value ${range}${unit ? ` ${unit}` : ""}`;
+  const range = min != null && max != null ? `od ${min} do ${max}` : min != null ? `co najmniej ${min}` : `co najwyżej ${max}`;
+  return `Wpisz wartość ${range}${unit ? ` ${unit}` : ""}`;
 }
 
 export function formatNumberAnswer(value: unknown, fallbackUnit?: string | null): string {

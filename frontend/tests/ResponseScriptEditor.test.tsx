@@ -7,7 +7,7 @@ describe("ResponseScriptEditor", () => {
   it("shows the add form when there is no script", () => {
     const html = renderToStaticMarkup(<ResponseScriptEditor responseId="r1" script={null} onChange={() => {}} />);
     expect(html).toContain("<textarea");
-    expect(html).toContain("Save");
+    expect(html).toContain("Zapisz");
   });
 
   it("renders script as literal text in pre/code with indentation", () => {
@@ -20,14 +20,14 @@ describe("ResponseScriptEditor", () => {
     const html = renderToStaticMarkup(
       <ResponseScriptEditor responseId="r1" script={{ content: "x", updated_at: "t" }} onChange={() => {}} />,
     );
-    expect(html).toContain("Edit");
-    expect(html).toContain("Remove");
+    expect(html).toContain("Edytuj");
+    expect(html).toContain("Usuń");
     expect(html).not.toContain("<textarea");
   });
 
   it("validates drafts", () => {
     expect(scriptDraftError("  ")).not.toBeNull();
-    expect(scriptDraftError("a".repeat(5001))).toContain("5,000");
+    expect(scriptDraftError("a".repeat(5001))).toContain("5000");
     expect(scriptDraftError("a".repeat(5000))).toBeNull();
   });
 });

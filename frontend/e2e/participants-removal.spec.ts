@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+﻿import { test, expect } from "@playwright/test";
 
 test("administrator can retry a failed participant removal", async ({ page }) => {
   await page.route("**/api/auth/csrf", (route) => route.fulfill({ json: { csrf_token: "csrf" } }));
@@ -17,15 +17,15 @@ test("administrator can retry a failed participant removal", async ({ page }) =>
     if (route.request().method() !== "DELETE") return route.continue();
     attempts += 1;
     if (attempts === 1) {
-      await route.fulfill({ status: 503, json: { code: "database_unavailable", message: "Removal failed; please retry." } });
+      await route.fulfill({ status: 503, json: { code: "database_unavailable", message: "Operacja usunięcia nie powiodła się. Spróbuj ponownie." } });
     } else {
       await route.fulfill({ json: { id: "p1", status: "removed", deleted_response_count: 0 } });
     }
   });
   await page.goto("/panel");
-  await page.getByRole("button", { name: "Remove" }).click();
-  await page.getByRole("button", { name: "Confirm removal" }).click();
-  await expect(page.getByText("Removal failed; please retry.")).toBeVisible();
-  await page.getByRole("button", { name: "Confirm removal" }).click();
-  await expect(page.getByText("Participant and responses removed.")).toBeVisible();
+  await page.getByRole("button", { name: "Usuń" }).click();
+  await page.getByRole("button", { name: "Potwierdź usunięcie" }).click();
+  await expect(page.getByText("Baza danych jest zajęta lub niedostępna. Spróbuj ponownie")).toBeVisible();
+  await page.getByRole("button", { name: "Potwierdź usunięcie" }).click();
+  await expect(page.getByText("Uczestnik i jego odpowiedzi zostały usunięte.")).toBeVisible();
 });

@@ -26,8 +26,8 @@ describe("registration control", () => {
     expect(durationToMinutes("2", "hours")).toBe(120);
     expect(durationToMinutes("0", "minutes")).toBe("invalid");
     expect(durationToMinutes("169", "hours")).toBe("invalid");
-    expect(describeRegistration({ enabled: false, open: false, open_until: null })).toBe("Closed");
-    expect(describeRegistration({ enabled: true, open: true, open_until: null })).toBe("Open");
-    expect(describeRegistration({ enabled: true, open: true, open_until: "2030-01-01T10:00:00+00:00" })).toMatch(/^Open until /);
+    expect(describeRegistration({ enabled: false, open: false, open_until: null })).toBe("Zamknięta");
+    expect(describeRegistration({ enabled: true, open: true, open_until: null })).toBe("Otwarta");
+    expect(describeRegistration({ enabled: true, open: true, open_until: "2030-01-01T10:00:00+00:00" })).toMatch(/^Otwarta do /);
   });
 });

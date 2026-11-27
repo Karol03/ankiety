@@ -1,4 +1,5 @@
-﻿import pytest
+import gzip
+import pytest
 
 from app.api.errors import APIError
 from app.services import credential_validation as cv
@@ -23,6 +24,17 @@ def test_unicode_letters_pass_character_check(monkeypatch):
 
     monkeypatch.setattr(cv, "_dataset", Dataset())
     assert cv.validate_name("Żółć") == "Żółć"
+
+
+def test_compact_name_index_avoids_loading_names_dataset(tmp_path, monkeypatch):
+    index = tmp_path / "name_index.txt.gz"
+    with gzip.open(index, "wt", encoding="utf-8") as names_file:
+        names_file.write("anna\n")
+
+    monkeypatch.setattr(cv, "_dataset", None)
+    monkeypatch.setattr(cv, "_NAME_INDEX_PATH", index)
+
+    assert cv.validate_name("Anna") == "Anna"
 
 
 def test_password_strength():

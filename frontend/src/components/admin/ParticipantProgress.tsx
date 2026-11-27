@@ -9,14 +9,14 @@ export function progressSummary(questions: ParticipantQuestionProgress[]) {
 
 export default function ParticipantProgress({ questions }: { questions: ParticipantQuestionProgress[] }) {
   return (
-    <div className="participant-progress" aria-label="Question progress">
+    <div className="participant-progress" aria-label="Postęp odpowiedzi">
       {questions.map((question) => (
         <span
           className={`progress-chip ${question.answered ? "is-answered" : "is-unanswered"}`}
           key={question.question_id}
           title={question.prompt}
         >
-          {question.answered ? "Answered" : "Open"}
+          {question.answered ? "Udzielono odpowiedzi" : "Otwarte"}
         </span>
       ))}
     </div>

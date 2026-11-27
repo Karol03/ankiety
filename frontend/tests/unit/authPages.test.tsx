@@ -26,26 +26,26 @@ describe("authentication scope", () => {
 });
 
 describe("registration closed state", () => {
-  const message = "We don't want you here. Get out of here.";
+  const message = "Nie chcemy Cię tutaj. Prosimy wyjść.";
 
   it("disables registration and shows the message on the register page", () => {
     const html = renderToStaticMarkup(<RegisterPage onRegister={async () => undefined} onBack={() => undefined} closedMessage={message} />);
     expect(html).toContain('role="alert"');
-    expect(html).toContain("We don&#x27;t want you here. Get out of here.");
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>Register<\/button>/);
+    expect(html).toContain("Nie chcemy Cię tutaj. Prosimy wyjść.");
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>Utwórz konto<\/button>/);
   });
 
   it("requires a name and username on the register page", () => {
     const html = renderToStaticMarkup(<RegisterPage onRegister={async () => undefined} onBack={() => undefined} />);
-    expect(html).toMatch(/<input[^>]*aria-label="Name"[^>]*required/);
-    expect(html).toMatch(/<input[^>]*aria-label="Username"[^>]*required/);
+    expect(html).toMatch(/<input[^>]*aria-label="Imię i nazwisko"[^>]*required/);
+    expect(html).toMatch(/<input[^>]*aria-label="Nazwa użytkownika"[^>]*required/);
   });
 
   it("hides the register link and shows the message on the login page when closed", () => {
     const closed = renderToStaticMarkup(<LoginPage onLogin={async () => undefined} onRegister={() => undefined} registrationClosedMessage={message} />);
     expect(closed).not.toContain("Create an account");
-    expect(closed).toContain("Get out of here.");
+    expect(closed).toContain("Prosimy wyjść.");
     const open = renderToStaticMarkup(<LoginPage onLogin={async () => undefined} onRegister={() => undefined} />);
-    expect(open).toContain("Create an account");
+    expect(open).toContain("Utwórz konto");
   });
 });

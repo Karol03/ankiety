@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getStatisticsConfiguration, saveStatisticsConfiguration } from "../../services/adminClient";
 import RegistrationControl from "../../components/admin/RegistrationControl";
 import type { StatisticsConfiguration } from "../../types/api";
+import { pl } from "../../i18n/pl";
 
 export default function AdminConfigurationPage() {
   const [configuration, setConfiguration] = useState<StatisticsConfiguration | null>(null);
@@ -24,7 +25,7 @@ export default function AdminConfigurationPage() {
       const next = await saveStatisticsConfiguration({ ...configuration, compilation_rules: JSON.parse(rulesText) });
       setConfiguration(next);
       setRulesText(JSON.stringify(next.compilation_rules, null, 2));
-      setMessage("Statistics configuration saved.");
+      setMessage("Konfiguracja statystyk została zapisana.");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -35,14 +36,14 @@ export default function AdminConfigurationPage() {
   return <>
   <RegistrationControl />
   <section className="card">
-    <p className="eyebrow">Statistics configuration</p>
-    <h2>Select fields for the presentation</h2>
-    <p className="caption">Enter the configured question IDs to include. Compilation rules can be extended without changing collected responses.</p>
+    <p className="eyebrow">Konfiguracja statystyk</p>
+    <h2>Wybierz pola do prezentacji</h2>
+    <p className="caption">Wpisz identyfikatory pytań, które mają zostać uwzględnione. Reguły kompilacji można rozszerzać bez zmiany zebranych odpowiedzi.</p>
     {configuration && <fieldset>
-      <legend>Questions included in statistics</legend>
-      <input aria-label="Selected question IDs" value={configuration.selected_question_ids.join(", ")} onChange={(e) => setConfiguration({ ...configuration, selected_question_ids: e.target.value.split(",").map((id) => id.trim()).filter(Boolean) })} placeholder="question-id-1, question-id-2" />
-      <label>Compilation rules<textarea aria-label="Compilation rules" value={rulesText} onChange={(e) => setRulesText(e.target.value)} /></label>
-      <button className="button" disabled={busy} onClick={save}>Save configuration</button>
+      <legend>Pytania uwzględnione w statystykach</legend>
+      <input aria-label="Wybrane identyfikatory pytań" value={configuration.selected_question_ids.join(", ")} onChange={(e) => setConfiguration({ ...configuration, selected_question_ids: e.target.value.split(",").map((id) => id.trim()).filter(Boolean) })} placeholder="pytanie-1, pytanie-2" />
+      <label>Reguły kompilacji<textarea aria-label="Reguły kompilacji" value={rulesText} onChange={(e) => setRulesText(e.target.value)} /></label>
+      <button className="button" disabled={busy} onClick={save}>{pl.common.save} konfigurację</button>
     </fieldset>}
     {message && <p className="status">{message}</p>}
     {error && <p className="error">{error}</p>}

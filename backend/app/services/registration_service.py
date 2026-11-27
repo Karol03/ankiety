@@ -4,8 +4,9 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 
 from app.db.connection import get_connection, transaction
+from app.api.messages import REGISTRATION_CLOSED
 
-REGISTRATION_CLOSED_MESSAGE = "We don't want you here. Get out of here."
+REGISTRATION_CLOSED_MESSAGE = REGISTRATION_CLOSED
 
 
 class RegistrationClosedError(Exception):

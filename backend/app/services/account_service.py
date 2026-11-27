@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from app.api.errors import APIError
+from app.api.messages import IDENTIFIER_EXISTS, NAME_EXISTS
 from app.auth.service import hash_password, new_account_id, normalize_identifier, normalize_name
 from app.db.connection import transaction
 from app.services.credential_validation import validate_name, validate_password_strength
@@ -12,11 +13,11 @@ from app.services.registration_service import RegistrationClosedError, get_state
 
 
 def _name_exists() -> APIError:
-    return APIError(409, "name_exists", "This name already exists")
+    return APIError(409, "name_exists", NAME_EXISTS)
 
 
 def _identifier_exists() -> APIError:
-    return APIError(409, "identifier_exists", "This username is already registered")
+    return APIError(409, "identifier_exists", IDENTIFIER_EXISTS)
 
 
 def create_participant(name: str, identifier: str, password: str) -> dict[str, Any]:

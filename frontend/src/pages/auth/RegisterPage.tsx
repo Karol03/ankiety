@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ApiRequestError } from "../../services/apiClient";
+import { pl } from "../../i18n/pl";
 
 export default function RegisterPage({
   onRegister,
@@ -27,27 +28,27 @@ export default function RegisterPage({
   return (
     <main className="card auth-card">
       <div className="page-intro">
-        <span className="eyebrow">Private dinner / guest access</span>
-        <h1>Create account</h1>
-        <p className="editorial-lede">A considered place at the table.</p>
+        <span className="eyebrow">{pl.auth.eyebrow}</span>
+        <h1>{pl.auth.createAccount}</h1>
+        <p className="editorial-lede">{pl.auth.registerLead}</p>
       </div>
       <form onSubmit={submit}>
         <label className="field">
-          <span className="field-label">Name</span>
-          <input aria-label="Name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" />
+          <span className="field-label">{pl.auth.name}</span>
+          <input aria-label={pl.auth.name} required value={name} onChange={(e) => setName(e.target.value)} placeholder={pl.auth.name} />
         </label>
         <label className="field">
-          <span className="field-label">Username</span>
-          <input aria-label="Username" required value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="Username" />
+          <span className="field-label">{pl.auth.username}</span>
+          <input aria-label={pl.auth.username} required value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={pl.auth.username} />
         </label>
         <label className="field">
-          <span className="field-label">Password</span>
-          <input aria-label="Password" required type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (8+ characters)" />
+          <span className="field-label">{pl.auth.password}</span>
+          <input aria-label={pl.auth.password} required type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={pl.auth.passwordHint} />
         </label>
-        <button className="button button-primary" type="submit" disabled={!!closedMessage}>Register</button>
+        <button className="button button-primary" type="submit" disabled={!!closedMessage}>{pl.auth.createAccount}</button>
       </form>
       {closedMessage ? <p className="message error" role="alert">{closedMessage}</p> : error && <p className="message error" role="alert">{error}</p>}
-      <button className="button button-link" onClick={onBack}>Back to sign in</button>
+      <button className="button button-link" onClick={onBack}>{pl.auth.backToSignIn}</button>
     </main>
   );
 }

@@ -5,6 +5,7 @@ import { getParticipants, removeParticipant } from "../../services/adminClient";
 import { ApiRequestError } from "../../services/apiClient";
 import type { Participant } from "../../types/api";
 import AdminParticipantProfilePage from "./AdminParticipantProfilePage";
+import { pl } from "../../i18n/pl";
 
 export default function AdminParticipantsPage() {
   const [participants, setParticipants] = useState<Participant[]>([]);
@@ -30,7 +31,7 @@ export default function AdminParticipantsPage() {
       if (reason instanceof ApiRequestError && reason.status === 503) {
         setUnavailable(true);
       } else {
-        setError(reason instanceof Error ? reason.message : "Participants are unavailable.");
+        setError(reason instanceof Error ? reason.message : "Uczestnicy są niedostępni.");
       }
     } finally {
       if (currentRequest === requestId.current) setLoading(false);
@@ -44,12 +45,12 @@ export default function AdminParticipantsPage() {
     setBusy(true);
     try {
       const result = await removeParticipant(removing.id);
-      setNotice(result.status === "already_removed" ? "This participant was already removed." : "Participant and responses removed.");
+      setNotice(result.status === "already_removed" ? "Ten uczestnik został już usunięty." : "Uczestnik i jego odpowiedzi zostały usunięte.");
       setRemoving(null);
       setSelected(null);
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Removal failed; please retry.");
+      setError(reason instanceof Error ? reason.message : "Usuwanie nie powiodło się. Spróbuj ponownie.");
     } finally {
       setBusy(false);
     }
@@ -62,12 +63,12 @@ export default function AdminParticipantsPage() {
   return (
     <section className="card participant-admin">
       <div className="section-heading">
-        <div><p className="eyebrow">Guest register</p><h2>Participants</h2></div>
-        <button className="button button-secondary" onClick={() => void load()} disabled={loading}>Refresh</button>
+        <div><p className="eyebrow">{pl.admin.guestRegister}</p><h2>{pl.admin.participants}</h2></div>
+        <button className="button button-secondary" onClick={() => void load()} disabled={loading}>{pl.common.refresh}</button>
       </div>
       {notice && <p className="admin-state state-success" role="status">{notice}</p>}
       {error && <p className="admin-state state-error" role="alert">{error}</p>}
-      {unavailable ? <p className="admin-state state-error" role="alert">Participant data is temporarily unavailable. Please retry.</p> : loading ? <p className="admin-state">Loading participants…</p> : participants.length === 0 ? <p className="admin-state">No active participants are currently available.</p> : (
+      {unavailable ? <p className="admin-state state-error" role="alert">{pl.state.unavailable}</p> : loading ? <p className="admin-state">{pl.common.loading} uczestników…</p> : participants.length === 0 ? <p className="admin-state">Brak aktywnych uczestników.</p> : (
         <ParticipantList participants={participants} onProfile={setSelected} onRemove={setRemoving} />
       )}
       {removing && <RemoveParticipantDialog participant={removing} busy={busy} onCancel={() => setRemoving(null)} onConfirm={() => void confirmRemoval()} />}

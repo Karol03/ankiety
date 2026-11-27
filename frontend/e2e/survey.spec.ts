@@ -3,18 +3,18 @@
 test("participant sees mobile survey entry point", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Zaloguj się" })).toBeVisible();
 });
 
 test("participant panel explains desktop viewport restriction", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await expect(page.getByText("available on mobile devices only")).toBeVisible();
+  await expect(page.getByText("Panel uczestnika jest dostępny wyłącznie na urządzeniach mobilnych.")).toBeVisible();
 });
 
 test("participant must answer required configured formats before advancing", async ({ page }) => {
   await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
-  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Authentication required" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Uwierzytelnienie jest wymagane" } }));
   await page.route("**/api/auth/login", async (route) => route.fulfill({
     json: { account: { id: "p1", identifier: "p@example.test", role: "participant" }, next: { status: "in_progress", page_id: "page-1", total_pages: 2 } },
   }));
@@ -33,23 +33,23 @@ test("participant must answer required configured formats before advancing", asy
   }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByLabel("Identifier").fill("p@example.test");
-  await page.getByLabel("Password").fill("Password123!");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("Guest questionnaire")).toBeVisible();
+  await page.getByLabel("Identyfikator").fill("p@example.test");
+  await page.getByLabel("Hasło").fill("Hasło123!");
+  await page.getByRole("button", { name: "Zaloguj się" }).click();
+  await expect(page.getByText("Ankieta dla gości")).toBeVisible();
   await expect(page.getByRole("heading", { name: "First page" })).toBeVisible();
-  await page.getByRole("button", { name: "Submit and continue" }).click();
-  await expect(page.getByText("Response required for: Age")).toBeVisible();
+  await page.getByRole("button", { name: "Zapisz i kontynuuj" }).click();
+  await expect(page.getByText("Odpowiedź jest wymagana dla: Age")).toBeVisible();
   await page.getByLabel("Age").fill("42");
   await page.getByLabel("Choice").selectOption("Yes");
-  await page.getByRole("button", { name: "Submit and continue" }).click();
-  await expect(page.getByRole("heading", { name: "Complete" })).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("Your survey is complete.");
+  await page.getByRole("button", { name: "Zapisz i kontynuuj" }).click();
+  await expect(page.getByRole("heading", { name: "Ukończono" })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Ankieta została ukończona.");
 });
 
 test("participant can search and select one list-choose option", async ({ page }) => {
   await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
-  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Authentication required" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Uwierzytelnienie jest wymagane" } }));
   await page.route("**/api/auth/login", async (route) => route.fulfill({
     json: { account: { id: "p1", identifier: "p@example.test", role: "participant" }, next: { status: "in_progress", page_id: "page-1", total_pages: 1 } },
   }));
@@ -79,23 +79,23 @@ test("participant can search and select one list-choose option", async ({ page }
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByLabel("Identifier").fill("p@example.test");
-  await page.getByLabel("Password").fill("Password123!");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await page.getByLabel("Preference search").fill("be");
+  await page.getByLabel("Identyfikator").fill("p@example.test");
+  await page.getByLabel("Hasło").fill("Hasło123!");
+  await page.getByRole("button", { name: "Zaloguj się" }).click();
+  await page.getByLabel("Preference — wyszukiwanie").fill("be");
   await expect(page.getByLabel("Beta")).toBeVisible();
   await expect(page.getByLabel("Alpha")).toHaveCount(0);
   await page.getByLabel("Beta").check();
-  await page.getByLabel("Preference search").fill("");
+  await page.getByLabel("Preference — wyszukiwanie").fill("");
   await page.getByLabel("Gamma").check();
   await page.getByLabel("Beta").check();
-  await page.getByRole("button", { name: "Submit and continue" }).click();
-  await expect(page.getByRole("heading", { name: "Complete" })).toBeVisible();
+  await page.getByRole("button", { name: "Zapisz i kontynuuj" }).click();
+  await expect(page.getByRole("heading", { name: "Ukończono" })).toBeVisible();
 });
 
 test("participant can reach and review list-choose options by keyboard", async ({ page }) => {
   await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
-  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Authentication required" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Uwierzytelnienie jest wymagane" } }));
   await page.route("**/api/auth/login", async (route) => route.fulfill({
     json: { account: { id: "p1", identifier: "p@example.test", role: "participant" }, next: { status: "in_progress", page_id: "page-1", total_pages: 1 } },
   }));
@@ -115,10 +115,10 @@ test("participant can reach and review list-choose options by keyboard", async (
   }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByLabel("Identifier").fill("p@example.test");
-  await page.getByLabel("Password").fill("Password123!");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await page.getByLabel("Preference search").focus();
+  await page.getByLabel("Identyfikator").fill("p@example.test");
+  await page.getByLabel("Hasło").fill("Hasło123!");
+  await page.getByRole("button", { name: "Zaloguj się" }).click();
+  await page.getByLabel("Preference — wyszukiwanie").focus();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Space");
   await expect(page.getByLabel("Alpha")).toBeChecked();
@@ -128,7 +128,7 @@ test("participant can reach and review list-choose options by keyboard", async (
 
 async function openNumberPage(page: import("@playwright/test").Page, format: object, onSubmit?: (payload: any) => void) {
   await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
-  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Authentication required" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Uwierzytelnienie jest wymagane" } }));
   await page.route("**/api/auth/login", async (route) => route.fulfill({
     json: { account: { id: "p1", identifier: "p@example.test", role: "participant" }, next: { status: "in_progress", page_id: "page-1", total_pages: 1 } },
   }));
@@ -144,24 +144,24 @@ async function openNumberPage(page: import("@playwright/test").Page, format: obj
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByLabel("Identifier").fill("p@example.test");
-  await page.getByLabel("Password").fill("Password123!");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Identyfikator").fill("p@example.test");
+  await page.getByLabel("Hasło").fill("Hasło123!");
+  await page.getByRole("button", { name: "Zaloguj się" }).click();
 }
 
 test("participant sees unit, range error and inclusive bounds", async ({ page }) => {
   const payloads: any[] = [];
   await openNumberPage(page, { kind: "number", unit: "cm", units: ["cm"], min: 50, max: 250 }, (p) => payloads.push(p));
   await expect(page.getByText("cm", { exact: true })).toBeVisible();
-  await expect(page.getByLabel("Amount unit")).toHaveCount(0);
+  await expect(page.getByLabel("Amount — jednostka")).toHaveCount(0);
   await page.getByRole("spinbutton").fill("20");
-  await expect(page.locator(".field-error")).toContainText("between 50 and 250 cm");
-  await page.getByRole("button", { name: "Submit and continue" }).click();
+  await expect(page.locator(".field-error")).toContainText("Wpisz wartość od 50 do 250 cm");
+  await page.getByRole("button", { name: "Zapisz i kontynuuj" }).click();
   expect(payloads).toHaveLength(0);
   await page.getByRole("spinbutton").fill("250");
   await expect(page.locator(".field-error")).toHaveCount(0);
-  await page.getByRole("button", { name: "Submit and continue" }).click();
-  await expect(page.getByRole("heading", { name: "Complete" })).toBeVisible();
+  await page.getByRole("button", { name: "Zapisz i kontynuuj" }).click();
+  await expect(page.getByRole("heading", { name: "Ukończono" })).toBeVisible();
   expect(payloads[0].responses).toEqual([{ question_id: "n", value: 250 }]);
 });
 
@@ -169,10 +169,8 @@ test("participant can switch unit and submits value with unit", async ({ page })
   const payloads: any[] = [];
   await openNumberPage(page, { kind: "number", units: ["seconds", "minutes"], min: 0, max: 60 }, (p) => payloads.push(p));
   await page.getByRole("spinbutton").fill("30");
-  await page.getByLabel("Amount unit").selectOption("minutes");
-  await page.getByRole("button", { name: "Submit and continue" }).click();
-  await expect(page.getByRole("heading", { name: "Complete" })).toBeVisible();
+  await page.getByLabel("Amount — jednostka").selectOption("minutes");
+  await page.getByRole("button", { name: "Zapisz i kontynuuj" }).click();
+  await expect(page.getByRole("heading", { name: "Ukończono" })).toBeVisible();
   expect(payloads[0].responses).toEqual([{ question_id: "n", value: { value: 30, unit: "minutes" } }]);
 });
-
-

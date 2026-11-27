@@ -15,6 +15,7 @@ from app.api.errors import (
     response,
     validation_error_handler,
 )
+from app.api.messages import FRONTEND_NOT_INSTALLED, NOT_FOUND, localized_message
 from app.api.routes import admin, auth, survey
 from app.db.connection import initialize_database
 
@@ -43,7 +44,7 @@ async def no_cache_survey(request: Request, call_next):
 
 @app.exception_handler(ValueError)
 async def value_error_handler(_: Request, exc: ValueError) -> JSONResponse:
-    return response(422, "validation_error", str(exc))
+    return response(422, "validation_error", localized_message(str(exc)))
 
 
 app.add_exception_handler(APIError, api_error_handler)
@@ -73,8 +74,8 @@ def health() -> dict[str, str]:
 )
 def frontend(path: str) -> FileResponse:
     if path == "api" or path.startswith("api/"):
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail=NOT_FOUND)
     index = FRONTEND_DIST / "index.html"
     if not index.is_file():
-        raise HTTPException(status_code=404, detail="Frontend is not installed")
+        raise HTTPException(status_code=404, detail=FRONTEND_NOT_INSTALLED)
     return FileResponse(index)

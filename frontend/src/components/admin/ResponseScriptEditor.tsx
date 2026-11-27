@@ -5,8 +5,8 @@ import type { ResponseScript } from "../../types/api";
 export const MAX_SCRIPT_LENGTH = 5000;
 
 export function scriptDraftError(draft: string): string | null {
-  if (!draft.trim()) return "Script must not be empty.";
-  if (draft.length > MAX_SCRIPT_LENGTH) return "Script must be at most 5,000 characters.";
+  if (!draft.trim()) return "Skrypt nie może być pusty.";
+  if (draft.length > MAX_SCRIPT_LENGTH) return "Skrypt może mieć najwyżej 5000 znaków.";
   return null;
 }
 
@@ -71,7 +71,7 @@ export default function ResponseScriptEditor({
     return (
       <div className="response-script-editor">
         <label>
-          Script
+          Skrypt
           <textarea
             value={draft}
             rows={8}
@@ -81,10 +81,10 @@ export default function ResponseScriptEditor({
         </label>
         <p className="admin-state">{draft.length} / {MAX_SCRIPT_LENGTH}</p>
         {error ? <p className="admin-state state-error" role="alert">{error}</p> : null}
-        <button className="button" disabled={busy} onClick={save}>Save</button>
+        <button className="button" disabled={busy} onClick={save}>Zapisz</button>
         {script ? (
           <button className="button button-ghost" disabled={busy} onClick={() => { setEditing(false); setDraft(script.content); setError(""); }}>
-            Cancel
+            Anuluj
           </button>
         ) : null}
       </div>
@@ -97,14 +97,14 @@ export default function ResponseScriptEditor({
       {error ? <p className="admin-state state-error" role="alert">{error}</p> : null}
       {confirmingRemove ? (
         <p>
-          Remove this script?{" "}
-          <button className="button" disabled={busy} onClick={remove}>Confirm remove</button>{" "}
-          <button className="button button-ghost" disabled={busy} onClick={() => setConfirmingRemove(false)}>Keep</button>
+          Usunąć ten skrypt?{" "}
+          <button className="button" disabled={busy} onClick={remove}>Potwierdź usunięcie</button>{" "}
+          <button className="button button-ghost" disabled={busy} onClick={() => setConfirmingRemove(false)}>Zachowaj</button>
         </p>
       ) : (
         <p>
-          <button className="button button-ghost" onClick={() => { setDraft(script.content); setEditing(true); }}>Edit</button>{" "}
-          <button className="button button-ghost" onClick={() => setConfirmingRemove(true)}>Remove</button>
+          <button className="button button-ghost" onClick={() => { setDraft(script.content); setEditing(true); }}>Edytuj</button>{" "}
+          <button className="button button-ghost" onClick={() => setConfirmingRemove(true)}>Usuń</button>
         </p>
       )}
     </div>

@@ -17,13 +17,13 @@ export default function ParticipantProfile({ profile }: { profile: Profile }) {
   return (
     <div className="participant-profile">
       {profile.responses.length === 0 ? (
-        <p className="admin-state">This participant has not submitted any responses.</p>
+        <p className="admin-state">Ten uczestnik nie przesłał jeszcze żadnych odpowiedzi.</p>
       ) : (
         profile.responses.map((response) => {
           const script = scriptFor(response);
           return (
             <article className="profile-response" key={`${response.question_id}-${response.question_revision}`}>
-              <p className="eyebrow">{response.question_id}{hasScript({ script }) ? <span className="badge script-badge"> Script</span> : null}</p>
+              <p className="eyebrow">{response.question_id}{hasScript({ script }) ? <span className="badge script-badge"> Skrypt</span> : null}</p>
               <h3>{response.prompt}</h3>
               <p>{typeof response.response === "object" && response.response !== null && "unit" in response.response ? formatNumberAnswer(response.response) : typeof response.response === "object" ? JSON.stringify(response.response) : String(response.response)}</p>
               <ResponseScriptEditor

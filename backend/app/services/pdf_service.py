@@ -17,18 +17,19 @@ def _distribution(summary: dict[str, Any]) -> str:
         f"<div class='bar-row'><span>{html.escape(str(label))}</span><div class='bar' style='width:{(count / maximum * 100) if maximum else 0:.1f}%'></div><strong>{count}</strong></div>"
         for label, count in distribution.items()
     )
-    return f"<div class='chart'>{bars}</div><table><thead><tr><th>Response</th><th>Count</th></tr></thead><tbody>{rows}</tbody></table>"
+    return f"<div class='chart'>{bars}</div><table><thead><tr><th>Odpowiedź</th><th>Liczba</th></tr></thead><tbody>{rows}</tbody></table>"
 
 
 def render_html(snapshot: dict[str, Any], narrative: dict[str, Any]) -> str:
     headline = snapshot["headline"]
+    kind_labels = {"text": "Tekst", "number": "Liczba", "choice": "Wybór", "list-choose": "Lista wyboru", "scale": "Skala"}
     cards = "".join(
         f"<div class='metric'><span>{html.escape(label)}</span><strong>{html.escape(str(value))}</strong></div>"
         for label, value in (
-            ("Invited", headline.get("invited_count", 0)),
-            ("Submissions", headline.get("submission_count", 0)),
-            ("Completed", headline.get("completed_count", 0)),
-            ("Completion rate", f"{headline.get('completion_rate', 0) * 100:.1f}%" if headline.get("completion_rate") is not None else "Unavailable"),
+            ("Zaproszeni", headline.get("invited_count", 0)),
+            ("Odpowiedzi", headline.get("submission_count", 0)),
+            ("Ukończone", headline.get("completed_count", 0)),
+            ("Wskaźnik ukończenia", f"{headline.get('completion_rate', 0) * 100:.1f}%" if headline.get("completion_rate") is not None else "Niedostępny"),
         )
     )
     sections = []
@@ -38,23 +39,23 @@ def render_html(snapshot: dict[str, Any], narrative: dict[str, Any]) -> str:
             numeric = summary.get("numeric", {})
             if summary.get("by_unit"):
                 details = "".join(
-                    f"<p>{html.escape(unit)}: {stats.get('count', 0)} responses · "
-                    f"min {stats.get('minimum', '—')} · max {stats.get('maximum', '—')} · "
-                    f"average {stats.get('average', '—')}</p>"
+                    f"<p>{html.escape(unit)}: {stats.get('count', 0)} odpowiedzi · "
+                    f"min. {stats.get('minimum', '—')} · maks. {stats.get('maximum', '—')} · "
+                    f"średnia {stats.get('average', '—')}</p>"
                     for unit, stats in summary["by_unit"].items()
                 )
             else:
                 details = (
-                    f"<p>{numeric.get('count', 0)} responses · "
-                    f"min {numeric.get('minimum', '—')} · max {numeric.get('maximum', '—')} · "
-                    f"average {numeric.get('average', '—')} {html.escape(summary.get('unit') or '')}</p>"
+                    f"<p>{numeric.get('count', 0)} odpowiedzi · "
+                    f"min. {numeric.get('minimum', '—')} · maks. {numeric.get('maximum', '—')} · "
+                    f"średnia {numeric.get('average', '—')} {html.escape(summary.get('unit') or '')}</p>"
                 )
         elif summary["kind"] == "text":
-            details = f"<p>{summary.get('text', {}).get('count', 0)} responses</p>"
+            details = f"<p>{summary.get('text', {}).get('count', 0)} odpowiedzi</p>"
         sections.append(
-            f"<section><div class='eyebrow'>{html.escape(summary['kind'])}</div>"
+            f"<section><div class='eyebrow'>{html.escape(kind_labels.get(summary['kind'], summary['kind']))}</div>"
             f"<h2>{html.escape(summary['prompt'])}</h2>"
-            f"<p>{summary['response_count']} responses · {summary['missing_count']} missing</p>"
+            f"<p>{summary['response_count']} odpowiedzi · {summary['missing_count']} braków</p>"
             f"{details}{_distribution(summary)}</section>"
         )
     observations = "".join(f"<li>{html.escape(str(item))}</li>" for item in narrative.get("observations", []))
@@ -75,10 +76,10 @@ th {{ color: #18382D; font-size: 10px; text-transform: uppercase; letter-spacing
 .chart {{ margin: 10px 0; }} .bar-row {{ display: flex; align-items: center; gap: 6px; margin: 3px 0; font-size: 9px; }}
 .bar-row > span {{ width: 90px; overflow-wrap: anywhere; }} .bar {{ height: 8px; background: #18382D; min-width: 1px; }} .bar-row strong {{ color: #18382D; }}
 </style></head><body>
-<div class="eyebrow">Private event statistics</div>
-<h1>{html.escape(str(narrative.get('title', 'Event report')))}</h1>
-<p class="caption">{html.escape(str(headline.get('event_context', 'Current event')))}</p>
-<p class="caption">Extracted {html.escape(str(snapshot.get('extracted_at', '')))}</p>
+<div class="eyebrow">Statystyki prywatnego wydarzenia</div>
+<h1>{html.escape(str(narrative.get('title', 'Raport wydarzenia')))}</h1>
+<p class="caption">{html.escape(str(headline.get('event_context', 'Bieżące wydarzenie')))}</p>
+<p class="caption">Utworzono {html.escape(str(snapshot.get('extracted_at', '')))}</p>
 <div class="rule"></div><div class="metrics">{cards}</div>
 <p>{html.escape(str(narrative.get('introduction', '')))}</p>
 <ul>{observations}</ul>

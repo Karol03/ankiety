@@ -1,4 +1,5 @@
 import type { Account } from "../types/api";
+import { pl } from "../i18n/pl";
 
 export default function AppShell({
   account,
@@ -15,13 +16,13 @@ export default function AppShell({
         <div className="brand-lockup">
           <span className="brand-mark" aria-hidden="true">SC</span>
           <div className="brand-copy">
-            <span className="eyebrow">Private dinner / guest invitation</span>
-            <strong className="brand-name">Survey Collection</strong>
+            <span className="eyebrow">{pl.auth.eyebrow}</span>
+            <strong className="brand-name">Anonimowa ankieta</strong>
           </div>
         </div>
         <div className="header-actions">
           <span className="account-id">{account.identifier}</span>
-          <button className="button button-ghost" onClick={onLogout}>Sign out</button>
+          <button className="button button-ghost" onClick={onLogout}>Wyloguj się</button>
         </div>
       </header>
       {children}

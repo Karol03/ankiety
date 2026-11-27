@@ -4,6 +4,8 @@ from fastapi import HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.api.messages import DATABASE_UNAVAILABLE, localized_message
+
 
 class APIError(Exception):
     def __init__(self, status_code: int, code: str, message: str, field_errors: dict | None = None):
@@ -21,7 +23,12 @@ def response(status_code: int, code: str, message: str, field_errors: dict | Non
 
 
 async def api_error_handler(_: Request, exc: APIError) -> JSONResponse:
-    return response(exc.status_code, exc.code, exc.message, exc.field_errors)
+    return response(
+        exc.status_code,
+        exc.code,
+        localized_message(exc.message),
+        {key: localized_message(value) for key, value in exc.field_errors.items()},
+    )
 
 
 async def http_error_handler(_: Request, exc: HTTPException) -> JSONResponse:
@@ -32,13 +39,16 @@ async def http_error_handler(_: Request, exc: HTTPException) -> JSONResponse:
         409: "conflict",
         422: "validation_error",
     }.get(exc.status_code, "request_error")
-    return response(exc.status_code, code, str(exc.detail))
+    return response(exc.status_code, code, localized_message(str(exc.detail)))
 
 
 async def validation_error_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
-    fields = {".".join(str(item) for item in error["loc"]): error["msg"] for error in exc.errors()}
-    return response(422, "validation_error", "Request validation failed", fields)
+    fields = {
+        ".".join(str(item) for item in error["loc"]): localized_message(error["msg"])
+        for error in exc.errors()
+    }
+    return response(422, "validation_error", "Walidacja żądania nie powiodła się", fields)
 
 
 async def database_error_handler(_: Request, exc: sqlite3.OperationalError) -> JSONResponse:
-    return response(503, "database_unavailable", "Database is busy or unavailable; retry the request")
+    return response(503, "database_unavailable", DATABASE_UNAVAILABLE)

@@ -7,6 +7,7 @@ import SurveyPage from "./pages/survey/SurveyPage";
 import AdminPanelPage from "./pages/admin/AdminPanelPage";
 import { ensureAuthCsrf, getRegistrationStatus, login, logout, me, register } from "./services/authClient";
 import type { Account, Progress } from "./types/api";
+import { pl } from "./i18n/pl";
 
 export function isPanelRoute(pathname: string) {
   return pathname === "/panel" || pathname.startsWith("/panel/");
@@ -46,7 +47,7 @@ export default function App() {
               setAdmin(!admin);
             }
           }}>
-            {panelRoute || admin ? "Return to survey" : "Open administration"}
+            {panelRoute || admin ? "Wróć do ankiety" : "Otwórz administrację"}
           </button>
         </div>
         {panelRoute || admin ? <AdminPanelPage /> : <SurveyPage initial={next!} />}
