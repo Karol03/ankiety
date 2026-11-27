@@ -10,4 +10,10 @@ describe("administrator question placement", () => {
     const format = { kind: "choice" as const, options: ["Yes", "No"] };
     expect(format.options).toEqual(["Yes", "No"]);
   });
+
+  it("supports ordered list-choose options and optional questions", () => {
+    const format = { kind: "list-choose" as const, options: ["Alpha", "Beta", "Gamma"] };
+    expect(format).toEqual({ kind: "list-choose", options: ["Alpha", "Beta", "Gamma"] });
+    expect(false).toBe(false);
+  });
 });

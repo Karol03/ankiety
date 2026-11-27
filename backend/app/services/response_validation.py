@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 
-SUPPORTED_FORMATS = {"text", "number", "scale", "choice"}
+SUPPORTED_FORMATS = {"text", "number", "scale", "choice", "list-choose"}
 
 
 def validate_format(response_format: dict[str, Any]) -> None:
@@ -23,8 +23,17 @@ def validate_format(response_format: dict[str, Any]) -> None:
         maximum = response_format.get("max")
         if not isinstance(minimum, int) or not isinstance(maximum, int) or minimum >= maximum:
             raise ValueError("Scale minimum must be less than maximum")
-    if kind == "choice" and not response_format.get("options"):
-        raise ValueError("Choice questions require options")
+    if kind in {"choice", "list-choose"}:
+        options = response_format.get("options")
+        if not isinstance(options, list) or not options:
+            raise ValueError(f"{kind} questions require options")
+        if any(not isinstance(option, str) or not option.strip() for option in options):
+            raise ValueError(f"{kind} options cannot be blank")
+        normalized = [option.strip() for option in options]
+        if kind == "list-choose":
+            if len({option.casefold() for option in normalized}) != len(normalized):
+                raise ValueError("list-choose options must be unique")
+            response_format["options"] = normalized
 
 
 def validate_response(response_format: dict[str, Any], value: Any) -> None:
@@ -37,7 +46,9 @@ def validate_response(response_format: dict[str, Any], value: Any) -> None:
             raise ValueError("Response exceeds the configured character limit")
     if kind == "number" and (isinstance(value, bool) or not isinstance(value, (int, float))):
         raise ValueError("Response must be a number")
-    if kind == "choice" and value not in response_format["options"]:
+    if kind == "list-choose" and not isinstance(value, str):
+        raise ValueError("Response must be one configured list option")
+    if kind in {"choice", "list-choose"} and value not in response_format["options"]:
         raise ValueError("Response is not one of the configured choices")
     if kind == "scale":
         if isinstance(value, bool) or not isinstance(value, int):

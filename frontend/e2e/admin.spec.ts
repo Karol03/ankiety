@@ -98,12 +98,16 @@ test("administrator can configure a choice question", async ({ page }) => {
     json: [{ id: "page-1", position: 1, title: "First page", revision: 1 }],
   }));
   await page.route("**/api/admin/questions", async (route) => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({ json: [] });
+      return;
+    }
     const body = route.request().postDataJSON();
     if (body.response_format.kind !== "choice" || body.response_format.options.length !== 2) {
       await route.fulfill({ status: 422, json: { message: "Invalid question" } });
       return;
     }
-    await route.fulfill({ status: 201, json: { id: "q1", ...body } });
+    await route.fulfill({ status: 201, json: { id: "q1", revision: 1, ...body } });
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Admin" }).click();
@@ -113,4 +117,38 @@ test("administrator can configure a choice question", async ({ page }) => {
   await page.getByLabel("Choice options").fill("Yes, No");
   await page.getByRole("button", { name: "Add question" }).click();
   await expect(page.getByText("Question added.")).toBeVisible();
+});
+
+test("administrator can edit an existing list-choose question", async ({ page }) => {
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({
+    json: { account: { id: "a1", identifier: "admin@centrum-koordynacji.pl", role: "administrator" }, next: { status: "completed", total_pages: 1 } },
+  }));
+  await page.route("**/api/admin/pages", async (route) => route.fulfill({
+    json: [{ id: "page-1", position: 1, title: "First page", revision: 1 }],
+  }));
+  await page.route("**/api/admin/questions", async (route) => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        json: [{
+          id: "q1", page_id: "page-1", position: 1, prompt: "Preference", revision: 1, required: false,
+          response_format: { kind: "list-choose", options: ["Alpha", "Beta"] },
+        }],
+      });
+      return;
+    }
+    await route.fulfill({ status: 404, json: { message: "Unexpected method" } });
+  });
+  await page.route("**/api/admin/questions/q1", async (route) => {
+    expect(route.request().method()).toBe("PUT");
+    const body = route.request().postDataJSON();
+    expect(body.response_format).toEqual({ kind: "list-choose", options: ["Beta", "Gamma"] });
+    await route.fulfill({ status: 200, json: { id: "q1", revision: 2, ...body } });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Admin" }).click();
+  await page.getByLabel("Existing question").selectOption("q1");
+  await page.getByLabel("List options").fill("Beta\nGamma");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Question updated.")).toBeVisible();
 });

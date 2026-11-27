@@ -230,6 +230,16 @@ export interface components {
             /** Options */
             options: string[];
         };
+        /** ListChooseResponseFormat */
+        ListChooseResponseFormat: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "list-choose";
+            /** Options */
+            options: string[];
+        };
         /** Credentials */
         Credentials: {
             /** Identifier */
@@ -297,7 +307,7 @@ export interface components {
             /** Prompt */
             prompt: string;
             /** Response Format */
-            response_format: components["schemas"]["TextResponseFormat"] | components["schemas"]["NumberResponseFormat"] | components["schemas"]["ChoiceResponseFormat"];
+            response_format: components["schemas"]["TextResponseFormat"] | components["schemas"]["NumberResponseFormat"] | components["schemas"]["ChoiceResponseFormat"] | components["schemas"]["ListChooseResponseFormat"];
             /**
              * Required
              * @default false
@@ -313,7 +323,7 @@ export interface components {
             /** Prompt */
             prompt: string;
             /** Response Format */
-            response_format: components["schemas"]["TextResponseFormat"] | components["schemas"]["NumberResponseFormat"] | components["schemas"]["ChoiceResponseFormat"];
+            response_format: components["schemas"]["TextResponseFormat"] | components["schemas"]["NumberResponseFormat"] | components["schemas"]["ChoiceResponseFormat"] | components["schemas"]["ListChooseResponseFormat"];
             /** Required */
             required: boolean;
             /** Revision */

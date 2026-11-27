@@ -14,4 +14,8 @@ describe("survey progression", () => {
     expect(isMissing(undefined)).toBe(true);
     expect(isMissing(0)).toBe(false);
   });
+
+  it("recognizes list-choose as a text-valued response format", () => {
+    expect(inputType({ kind: "list-choose", options: ["Alpha", "Beta"] })).toBe("text");
+  });
 });

@@ -96,7 +96,7 @@ def _summarize_question(
         "response_count": len(values),
         "missing_count": max(0, submission_count - len(values)),
     }
-    if kind == "choice":
+    if kind in {"choice", "list-choose"}:
         summary["distribution"] = {
             option: sum(value == option for value in values)
             for option in response_format["options"]

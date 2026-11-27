@@ -45,3 +45,71 @@ def test_required_response_and_csrf_are_enforced(client):
         headers={"X-CSRF-Token": login.cookies.get("survey_csrf")},
     )
     assert response.status_code == 409
+
+
+def test_list_choose_submission_accepts_one_option_and_rejects_invalid_values(client):
+    from app.db.connection import transaction
+
+    with transaction(immediate=True) as db:
+        db.execute(
+            """INSERT INTO survey_questions
+               (id, page_id, position, prompt, response_format, required, revision)
+               VALUES ('list-question', 'page-1', 2, 'Preference',
+                       '{"kind":"list-choose","options":["Alpha","Beta"]}', 1, 1)"""
+        )
+        db.execute("UPDATE survey_pages SET revision = 2 WHERE id = 'page-1'")
+
+    login = register_and_login(client)
+    headers = {"X-CSRF-Token": login.cookies.get("survey_csrf")}
+    invalid = client.post(
+        "/api/survey/pages/page-1/submissions",
+        json={
+            "page_revision": 2,
+            "idempotency_key": "invalid-list-123",
+            "responses": [
+                {"question_id": "question-1", "value": "Ada"},
+                {"question_id": "list-question", "value": "Gamma"},
+            ],
+        },
+        headers=headers,
+    )
+    assert invalid.status_code == 409
+
+    valid = client.post(
+        "/api/survey/pages/page-1/submissions",
+        json={
+            "page_revision": 2,
+            "idempotency_key": "valid-list-123",
+            "responses": [
+                {"question_id": "question-1", "value": "Ada"},
+                {"question_id": "list-question", "value": "Beta"},
+            ],
+        },
+        headers=headers,
+    )
+    assert valid.status_code == 201
+
+
+def test_optional_list_choose_question_can_be_skipped(client):
+    from app.db.connection import transaction
+
+    with transaction(immediate=True) as db:
+        db.execute(
+            """INSERT INTO survey_questions
+               (id, page_id, position, prompt, response_format, required, revision)
+               VALUES ('optional-list-question', 'page-1', 2, 'Optional preference',
+                       '{"kind":"list-choose","options":["Alpha","Beta"]}', 0, 1)"""
+        )
+        db.execute("UPDATE survey_pages SET revision = 2 WHERE id = 'page-1'")
+
+    login = register_and_login(client)
+    response = client.post(
+        "/api/survey/pages/page-1/submissions",
+        json={
+            "page_revision": 2,
+            "idempotency_key": "optional-list-123",
+            "responses": [{"question_id": "question-1", "value": "Ada"}],
+        },
+        headers={"X-CSRF-Token": login.cookies.get("survey_csrf")},
+    )
+    assert response.status_code == 201

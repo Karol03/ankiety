@@ -15,7 +15,7 @@ from app.schemas.statistics import (
     StatisticsSnapshotResponse,
 )
 from app.schemas.survey import AdminPageResponse
-from app.services.admin_service import create_question, list_pages
+from app.services.admin_service import create_question, list_pages, list_questions, update_question
 from app.services.participant_service import (
     ParticipantDataUnavailableError,
     get_profile,
@@ -69,12 +69,30 @@ def pages(session: dict = Depends(current_session)) -> list[dict]:
     return list_pages()
 
 
+@router.get("/questions")
+def questions(page_id: str | None = None, session: dict = Depends(current_session)) -> list[dict]:
+    require_admin(session)
+    return list_questions(page_id)
+
+
 @router.post("/questions", status_code=status.HTTP_201_CREATED)
 def question(data: QuestionCreate, session: dict = Depends(current_session)) -> dict:
     require_admin(session)
     require_csrf(session)
     try:
         return create_question(data.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.put("/questions/{question_id}")
+def update_question_route(
+    question_id: str, data: QuestionCreate, session: dict = Depends(current_session)
+) -> dict:
+    require_admin(session)
+    require_csrf(session)
+    try:
+        return update_question(question_id, data.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

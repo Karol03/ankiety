@@ -16,6 +16,26 @@ def list_pages() -> list[dict]:
     return [dict(row) for row in rows]
 
 
+def list_questions(page_id: str | None = None) -> list[dict]:
+    query = """SELECT id, page_id, position, prompt, response_format, required, revision
+               FROM survey_questions WHERE active = 1"""
+    parameters: tuple[str, ...] = ()
+    if page_id:
+        query += " AND page_id = ?"
+        parameters = (page_id,)
+    query += " ORDER BY page_id, position"
+    with get_connection() as db:
+        rows = db.execute(query, parameters).fetchall()
+    return [
+        {
+            **dict(row),
+            "response_format": json.loads(row["response_format"]),
+            "required": bool(row["required"]),
+        }
+        for row in rows
+    ]
+
+
 def create_question(data: dict) -> dict:
     if not data["prompt"].strip():
         raise ValueError("Prompt and response format are required")
@@ -46,3 +66,41 @@ def create_question(data: dict) -> dict:
     except sqlite3.IntegrityError as exc:
         raise ValueError("Question position is invalid or already used") from exc
     return {"id": question_id, **data}
+
+
+def update_question(question_id: str, data: dict) -> dict:
+    if not data["prompt"].strip():
+        raise ValueError("Prompt and response format are required")
+    validate_format(data["response_format"])
+    with transaction(immediate=True) as db:
+        current = db.execute(
+            "SELECT page_id, revision FROM survey_questions WHERE id = ? AND active = 1",
+            (question_id,),
+        ).fetchone()
+        if not current:
+            raise ValueError("Survey question does not exist")
+        page = db.execute(
+            "SELECT id FROM survey_pages WHERE id = ? AND active = 1",
+            (data["page_id"],),
+        ).fetchone()
+        if not page:
+            raise ValueError("Survey page does not exist")
+        db.execute(
+            """UPDATE survey_questions
+               SET page_id = ?, position = ?, prompt = ?, response_format = ?,
+                   required = ?, revision = revision + 1
+               WHERE id = ? AND active = 1""",
+            (
+                data["page_id"],
+                data["position"],
+                data["prompt"].strip(),
+                json.dumps(data["response_format"]),
+                int(data["required"]),
+                question_id,
+            ),
+        )
+        db.execute("UPDATE survey_pages SET revision = revision + 1 WHERE id = ?", (current["page_id"],))
+        if current["page_id"] != data["page_id"]:
+            db.execute("UPDATE survey_pages SET revision = revision + 1 WHERE id = ?", (data["page_id"],))
+        revision = current["revision"] + 1
+    return {"id": question_id, **data, "revision": revision}

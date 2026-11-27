@@ -28,6 +28,14 @@ def test_summarize_question_preserves_zero_count_choice_options_and_missing_valu
     assert summary["question_revision"] == 2
 
 
+def test_summarize_question_preserves_zero_count_list_choose_options():
+    summary = _summarize_question(
+        "list", "Preference", 1, {"kind": "list-choose", "options": ["Alpha", "Beta"]}, ["Beta"], 2
+    )
+    assert summary["distribution"] == {"Alpha": 0, "Beta": 1}
+    assert summary["missing_count"] == 1
+
+
 def test_summarize_question_calculates_scale_numeric_and_text_values():
     scale = _summarize_question("scale", "Scale", 1, {"kind": "scale", "min": 1, "max": 3}, [1, 3], 2)
     number = _summarize_question("number", "Number", 1, {"kind": "number", "unit": "kg"}, [2, 4], 2)

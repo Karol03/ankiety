@@ -51,8 +51,29 @@ class ChoiceResponseFormat(BaseModel):
     options: list[str] = Field(min_length=1)
 
 
+class ListChooseResponseFormat(BaseModel):
+    kind: Literal["list-choose"]
+    options: list[str] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def normalize_options(self) -> "ListChooseResponseFormat":
+        normalized = [option.strip() for option in self.options]
+        if any(not option for option in normalized):
+            raise ValueError("List-choose options cannot be blank")
+        if len({option.casefold() for option in normalized}) != len(normalized):
+            raise ValueError("List-choose options must be unique")
+        self.options = normalized
+        return self
+
+
 ResponseFormat = Annotated[
-    Union[TextResponseFormat, NumberResponseFormat, ScaleResponseFormat, ChoiceResponseFormat],
+    Union[
+        TextResponseFormat,
+        NumberResponseFormat,
+        ScaleResponseFormat,
+        ChoiceResponseFormat,
+        ListChooseResponseFormat,
+    ],
     Field(discriminator="kind"),
 ]
 

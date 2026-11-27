@@ -16,12 +16,22 @@ export type AuthState = components["schemas"]["AuthResponse"] & {
 };
 export type PageSubmission = components["schemas"]["PageSubmissionResponse"];
 export type AdminPage = components["schemas"]["AdminPageResponse"];
+export type AdminQuestion = {
+  id: string;
+  page_id: string;
+  position: number;
+  prompt: string;
+  response_format: AdminResponseFormat;
+  required: boolean;
+  revision: number;
+};
 
 export type AdminResponseFormat =
   | { kind: "text"; max_length: number }
   | { kind: "number"; unit?: string | null }
   | { kind: "scale"; min: number; max: number; min_label?: string | null; max_label?: string | null }
-  | { kind: "choice"; options: string[] };
+  | { kind: "choice"; options: string[] }
+  | { kind: "list-choose"; options: string[] };
 
 export type StatisticsConfiguration = {
   id: string;

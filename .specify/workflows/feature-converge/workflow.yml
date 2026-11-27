@@ -1,0 +1,69 @@
+name: feature-converge
+description: Wykonuje pełny cykl specify -> plan -> tasks, pętlę implement -> converge oraz tworzy commit po zakończeniu
+
+inputs:
+  spec:
+    type: string
+    required: true
+  tech_plan:
+    type: string
+    required: true
+  integration:
+    type: string
+    default: "auto"
+  max_iterations:
+    type: integer
+    default: 10
+
+steps:
+  - id: specify
+    command: speckit.specify
+    integration: "{{ inputs.integration }}"
+    input:
+      args: "{{ inputs.spec }}"
+
+  - id: plan
+    command: speckit.plan
+    integration: "{{ inputs.integration }}"
+    input:
+      args: "{{ inputs.tech_plan }}"
+
+  - id: tasks
+    command: speckit.tasks
+    integration: "{{ inputs.integration }}"
+
+  - id: convergence-loop
+    type: do-while
+    max_iterations: "{{ inputs.max_iterations }}"
+    condition: "{{ steps.check-tasks.output.stdout == 'PENDING' }}"
+    steps:
+      - id: implement
+        command: speckit.implement
+        integration: "{{ inputs.integration }}"
+
+      - id: converge
+        command: speckit.converge
+        integration: "{{ inputs.integration }}"
+
+      - id: check-tasks
+        type: shell
+        run: |
+          LATEST_TASKS=$(ls -t specs/*/tasks.md 2>/dev/null | head -n 1)
+          if [ -z "$LATEST_TASKS" ]; then
+            echo "CONVERGED"
+          elif grep -q "\- \[ \]" "$LATEST_TASKS"; then
+            echo "PENDING"
+          else
+            echo "CONVERGED"
+          fi
+
+  - id: git-commit
+    type: shell
+    run: |
+      LATEST_SPEC_DIR=$(ls -td specs/*/ 2>/dev/null | head -n 1 | xargs basename)
+      git add -A
+      if ! git diff --cached --quiet; then
+        git commit -m "feat(${LATEST_SPEC_DIR:-spec}): implement and converge feature"
+      else
+        echo "Brak zmian do zacommitowania"
+      fi
