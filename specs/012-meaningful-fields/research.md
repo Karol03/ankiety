@@ -31,7 +31,7 @@ before writing the runtime index.
 
 **Decision**: Failed login remains HTTP 401 with the existing machine-readable error
 code and empty field-error map. The response message is generated as
-`Nie możemy potwierdzić twojej tożsamości (<response error code>).`, substituting the
+`Nie możemy potwierdzić twojej tożsamości.`, substituting the
 actual response error code, such as `invalid_credentials` or
 `login_rate_limited`.
 

@@ -87,7 +87,7 @@ _TRANSLATIONS = {
 
 
 def login_failure_message(code: str) -> str:
-    return f"Nie możemy potwierdzić twojej tożsamości ({code})."
+    return f"Nie możemy potwierdzić twojej tożsamości."
 
 
 def localized_message(message: str | None) -> str:

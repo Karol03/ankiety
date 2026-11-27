@@ -68,7 +68,7 @@ Failed login responses retain:
 ```json
 {
   "code": "<stable response error code>",
-  "message": "Nie możemy potwierdzić twojej tożsamości (<stable response error code>).",
+  "message": "Nie możemy potwierdzić twojej tożsamości.",
   "field_errors": {}
 }
 ```

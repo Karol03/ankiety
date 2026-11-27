@@ -14,7 +14,7 @@ authentication, progression, response, and idempotency contracts. Replace the ma
 list in `denmats/imiona_polskie`; the registration `Imie` value is checked
 case-insensitively against that source according to the requested exclusion rule. Failed
 login attempts will retain the existing machine-readable error code while displaying
-`Nie możemy potwierdzić twojej tożsamości (<response error code>).`.
+`Nie możemy potwierdzić twojej tożsamości.`.
 
 ## Technical Context
 

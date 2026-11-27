@@ -24,7 +24,7 @@ is not required for this validation path.
 failure. The response code remains machine-readable and the message is exactly:
 
 ```text
-Nie możemy potwierdzić twojej tożsamości (<response error code>).
+Nie możemy potwierdzić twojej tożsamości.
 ```
 
 For example, the `invalid_credentials` response uses:
@@ -32,7 +32,7 @@ For example, the `invalid_credentials` response uses:
 ```json
 {
   "code": "invalid_credentials",
-  "message": "Nie możemy potwierdzić twojej tożsamości (invalid_credentials).",
+  "message": "Nie możemy potwierdzić twojej tożsamości.",
   "field_errors": {}
 }
 ```

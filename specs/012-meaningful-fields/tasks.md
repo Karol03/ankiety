@@ -133,7 +133,7 @@ verifying all stories together.
 
 - [X] T034 [P] Replace the `NamesDataset` fallback with the local case-insensitive Polish-name index in `backend/app/services/credential_validation.py` and remove the runtime dependency path from registration validation
 - [X] T035 Update registration validation integration tests for the requested Polish-name exclusion rule, case-insensitive matching, source entries with diacritics, and unchanged `invalid_name` error envelope in `backend/tests/integration/test_auth_contract.py`
-- [X] T036 Update login error mapping in `backend/app/api/routes/auth.py`, `backend/app/services/auth_service.py`, and `backend/app/api/messages.py` so failed login messages exactly follow `Nie możemy potwierdzić twojej tożsamości (<response error code>).`
+- [X] T036 Update login error mapping in `backend/app/api/routes/auth.py`, `backend/app/services/auth_service.py`, and `backend/app/api/messages.py` so failed login messages exactly follow `Nie możemy potwierdzić twojej tożsamości.`
 - [X] T037 [P] Add frontend and backend regression coverage for the exact failed-login message and preserved error code in `frontend/e2e/auth.spec.ts` and `backend/tests/integration/test_auth_contract.py`
 - [X] T038 [P] Update authentication API client fallback handling and Polish login error assertions in `frontend/src/services/apiClient.ts`, `frontend/src/services/authClient.ts`, and `frontend/tests/unit/authPages.test.tsx`
 - [X] T039 Run the complete validation commands from `specs/012-meaningful-fields/quickstart.md` and record results, including backend tests/Ruff, frontend typecheck/build/unit tests, Playwright, and `git diff --check`
