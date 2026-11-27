@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../../services/apiClient";
 import type { AdminPage, AdminQuestion } from "../../types/api";
+import { numberFormatPayload } from "../../components/survey/responseFormats";
 
 export default function AdminQuestionsPage() {
   const [pages, setPages] = useState<AdminPage[]>([]);
@@ -13,6 +14,8 @@ export default function AdminQuestionsPage() {
   const [options, setOptions] = useState("");
   const [maxLength, setMaxLength] = useState(2000);
   const [unit, setUnit] = useState("");
+  const [numberMin, setNumberMin] = useState("");
+  const [numberMax, setNumberMax] = useState("");
   const [scaleMin, setScaleMin] = useState(1);
   const [scaleMax, setScaleMax] = useState(5);
   const [scaleMinLabel, setScaleMinLabel] = useState("");
@@ -36,7 +39,12 @@ export default function AdminQuestionsPage() {
     if (question.response_format.kind === "list-choose") setOptions(question.response_format.options.join("\n"));
     else if (question.response_format.kind === "choice") setOptions(question.response_format.options.join(", "));
     else if (question.response_format.kind === "text") setMaxLength(question.response_format.max_length);
-    else if (question.response_format.kind === "number") setUnit(question.response_format.unit ?? "");
+    else if (question.response_format.kind === "number") {
+      const numberFormat = question.response_format;
+      setUnit((numberFormat.units?.length ? numberFormat.units : numberFormat.unit ? [numberFormat.unit] : []).join(", "));
+      setNumberMin(numberFormat.min == null ? "" : String(numberFormat.min));
+      setNumberMax(numberFormat.max == null ? "" : String(numberFormat.max));
+    }
     else {
       setScaleMin(question.response_format.min);
       setScaleMax(question.response_format.max);
@@ -74,7 +82,7 @@ export default function AdminQuestionsPage() {
           : format === "text"
             ? { kind: format, max_length: maxLength }
             : format === "number"
-              ? { kind: format, unit: unit || null }
+              ? numberFormatPayload(unit, numberMin, numberMax)
               : { kind: format, min: scaleMin, max: scaleMax, min_label: scaleMinLabel || null, max_label: scaleMaxLabel || null },
         required,
       };
@@ -116,7 +124,11 @@ export default function AdminQuestionsPage() {
         <option value="text">Text</option><option value="number">Number</option><option value="scale">Scale</option><option value="choice">Choice</option><option value="list-choose">List choose</option>
       </select>
       {format === "text" && <input aria-label="Character limit" type="number" min="1" max="10000" value={maxLength} onChange={(e) => setMaxLength(Number(e.target.value))} />}
-      {format === "number" && <input aria-label="Measurement unit" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="kg, EUR, minutes" />}
+      {format === "number" && <div className="form-grid">
+        <input aria-label="Minimum" type="number" step="any" value={numberMin} onChange={(e) => setNumberMin(e.target.value)} placeholder="Minimum (optional)" />
+        <input aria-label="Maximum" type="number" step="any" value={numberMax} onChange={(e) => setNumberMax(e.target.value)} placeholder="Maximum (optional)" />
+        <input aria-label="Units" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="Units: kg, EUR, minutes" />
+      </div>}
       {format === "scale" && <div className="form-grid">
         <input aria-label="Scale minimum" type="number" value={scaleMin} onChange={(e) => setScaleMin(Number(e.target.value))} />
         <input aria-label="Scale maximum" type="number" value={scaleMax} onChange={(e) => setScaleMax(Number(e.target.value))} />

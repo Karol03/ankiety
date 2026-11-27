@@ -3,7 +3,7 @@ import QuestionField from "../../components/survey/QuestionField";
 import SurveyStatus from "../../components/survey/SurveyStatus";
 import { getPage, progress, submitPage } from "../../services/surveyClient";
 import type { Progress, SurveyPage as Page } from "../../types/api";
-import { isMissing } from "../../components/survey/responseFormats";
+import { isMissing, numberRangeError, numberUnits } from "../../components/survey/responseFormats";
 
 export default function SurveyPage({ initial }: { initial: Progress }) {
   const [destination, setDestination] = useState(initial);
@@ -23,6 +23,13 @@ export default function SurveyPage({ initial }: { initial: Progress }) {
     try {
       const requiredMissing = page.questions.find((q) => q.required && isMissing(answers[q.id]));
       if (requiredMissing) throw new Error(`Response required for: ${requiredMissing.prompt}`);
+      for (const q of page.questions) {
+        const answer = answers[q.id];
+        const amount = answer && typeof answer === "object" ? (answer as { value: number }).value : answer;
+        const unit = answer && typeof answer === "object" ? (answer as { unit: string }).unit : numberUnits(q.response_format)[0] ?? "";
+        const rangeError = numberRangeError(q.response_format, amount, unit);
+        if (rangeError) throw new Error(`${q.prompt}: ${rangeError}`);
+      }
       setLocked(true);
       const result = await submitPage(page.id, page.revision, answers);
       setDestination(

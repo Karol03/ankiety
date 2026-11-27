@@ -181,3 +181,42 @@ test("administrator can disable and enable registration", async ({ page }) => {
   await page.getByRole("button", { name: "Enable registration" }).click();
   await expect(page.getByTestId("registration-state")).toContainText("Open until");
 });
+
+test("administrator configures number range and units and sees min>max rejected", async ({ page }) => {
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({
+    json: { account: { id: "a1", identifier: "admin@centrum-koordynacji.pl", role: "administrator" }, next: { status: "completed", total_pages: 1 } },
+  }));
+  await page.route("**/api/admin/pages", async (route) => route.fulfill({
+    json: [{ id: "page-1", position: 1, title: "First page", revision: 1 }],
+  }));
+  const saved: unknown[] = [];
+  await page.route("**/api/admin/questions", async (route) => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({ json: [] });
+      return;
+    }
+    const body = route.request().postDataJSON();
+    if (body.response_format.min > body.response_format.max) {
+      await route.fulfill({ status: 422, json: { message: "Number minimum must not exceed maximum" } });
+      return;
+    }
+    saved.push(body.response_format);
+    await route.fulfill({ status: 201, json: { id: "q1", revision: 1, ...body } });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Admin" }).click();
+  await page.getByLabel("Survey page").selectOption("page-1");
+  await page.getByLabel("Question prompt").fill("Weight");
+  await page.getByLabel("Response format").selectOption("number");
+  await page.getByLabel("Minimum", { exact: true }).fill("10");
+  await page.getByLabel("Maximum", { exact: true }).fill("5");
+  await page.getByLabel("Units").fill("kg, lb");
+  await page.getByRole("button", { name: "Add question" }).click();
+  await expect(page.getByText("Question added.")).toHaveCount(0);
+  await page.getByLabel("Minimum", { exact: true }).fill("30");
+  await page.getByLabel("Maximum", { exact: true }).fill("250");
+  await page.getByRole("button", { name: "Add question" }).click();
+  await expect(page.getByText("Question added.")).toBeVisible();
+  expect(saved[0]).toMatchObject({ kind: "number", min: 30, max: 250, units: ["kg", "lb"] });
+});

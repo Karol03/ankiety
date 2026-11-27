@@ -1,6 +1,9 @@
 import { useState } from "react";
 import type { Question } from "../../types/api";
-import { inputType } from "./responseFormats";
+import { inputType, numberRangeError, numberUnits } from "./responseFormats";
+import UnitSelect from "./UnitSelect";
+
+type QuestionValue = string | number | { value: number; unit: string } | undefined;
 
 export default function QuestionField({
   question,
@@ -9,7 +12,7 @@ export default function QuestionField({
 }: {
   question: Question;
   value: unknown;
-  onChange: (value: string | number | undefined) => void;
+  onChange: (value: QuestionValue) => void;
 }) {
   const [search, setSearch] = useState("");
   const options = question.response_format.kind === "list-choose" ? question.response_format.options : [];
@@ -53,21 +56,61 @@ export default function QuestionField({
           <option value="">Choose an answer</option>
           {question.response_format.options.map((option) => <option key={option} value={option}>{option}</option>)}
         </select>
+      ) : question.response_format.kind === "number" ? (
+        <NumberInput question={question} value={value} onChange={onChange} />
       ) : (
         <input
           className="control"
           type={inputType(question.response_format)}
           value={value === undefined ? "" : String(value)}
           required={question.required}
-          onChange={(event) => onChange(
-            event.target.value === ""
-              ? undefined
-              : question.response_format.kind === "number"
-                ? Number(event.target.value)
-                : event.target.value,
-          )}
+          onChange={(event) => onChange(event.target.value === "" ? undefined : event.target.value)}
         />
       )}
     </label>
+  );
+}
+
+function NumberInput({
+  question,
+  value,
+  onChange,
+}: {
+  question: Question;
+  value: unknown;
+  onChange: (value: QuestionValue) => void;
+}) {
+  const format = question.response_format;
+  const units = numberUnits(format);
+  const multiUnit = units.length >= 2;
+  const answer = multiUnit && value && typeof value === "object" ? (value as { value?: number; unit?: string }) : undefined;
+  const [unit, setUnit] = useState(answer?.unit ?? units[0] ?? "");
+  const number = multiUnit ? answer?.value : (value as number | undefined);
+  const error = numberRangeError(format, number, unit || units[0] || "");
+  const emit = (amount: number | undefined, selectedUnit: string) =>
+    onChange(amount === undefined ? undefined : multiUnit ? { value: amount, unit: selectedUnit } : amount);
+  return (
+    <>
+      <span className="number-field">
+        <input
+          className="control"
+          type="number"
+          step="any"
+          min={format.kind === "number" ? format.min ?? undefined : undefined}
+          max={format.kind === "number" ? format.max ?? undefined : undefined}
+          value={number === undefined ? "" : String(number)}
+          required={question.required}
+          aria-invalid={error ? true : undefined}
+          onChange={(event) => emit(event.target.value === "" ? undefined : Number(event.target.value), unit)}
+        />
+        <UnitSelect
+          units={units}
+          value={unit}
+          label={`${question.prompt} unit`}
+          onChange={(selected) => { setUnit(selected); emit(number, selected); }}
+        />
+      </span>
+      {error && <span className="field-error" role="alert">{error}</span>}
+    </>
   );
 }

@@ -88,6 +88,32 @@ def test_admin_rejects_ambiguous_list_choose_options(client):
     assert response.status_code == 422
 
 
+def test_admin_number_question_range_and_units_round_trip_and_validation(client):
+    headers = _admin_csrf(client)
+    body = {
+        "page_id": "page-2",
+        "position": 1,
+        "prompt": "Weight",
+        "response_format": {"kind": "number", "min": 30, "max": 250, "units": [" kg ", "lb"]},
+        "required": False,
+    }
+    created = client.post("/api/admin/questions", headers=headers, json=body)
+    assert created.status_code == 201
+    fmt = created.json()["response_format"]
+    assert (fmt["min"], fmt["max"], fmt["units"]) == (30, 250, ["kg", "lb"])
+    assert client.get("/api/admin/questions").json()[-1]["response_format"] == fmt
+
+    question_id = created.json()["id"]
+    for bad in (
+        {"kind": "number", "min": 10, "max": 5},
+        {"kind": "number", "units": ["kg", "KG"]},
+        {"kind": "number", "units": [" "]},
+    ):
+        assert client.post("/api/admin/questions", headers=headers, json={**body, "response_format": bad}).status_code == 422
+        assert client.put(f"/api/admin/questions/{question_id}", headers=headers, json={**body, "response_format": bad}).status_code == 422
+    assert client.post("/api/admin/questions", headers=headers, json={**body, "response_format": {"kind": "number"}}).status_code == 201
+
+
 def _admin_csrf(client):
     login = client.post(
         "/api/auth/login",

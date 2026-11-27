@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ParticipantProfile as Profile } from "../../types/api";
 import ResponseScriptEditor from "./ResponseScriptEditor";
+import { formatNumberAnswer } from "../survey/responseFormats";
 
 type ProfileResponse = Profile["responses"][number];
 
@@ -24,7 +25,7 @@ export default function ParticipantProfile({ profile }: { profile: Profile }) {
             <article className="profile-response" key={`${response.question_id}-${response.question_revision}`}>
               <p className="eyebrow">{response.question_id}{hasScript({ script }) ? <span className="badge script-badge"> Script</span> : null}</p>
               <h3>{response.prompt}</h3>
-              <p>{typeof response.response === "object" ? JSON.stringify(response.response) : String(response.response)}</p>
+              <p>{typeof response.response === "object" && response.response !== null && "unit" in response.response ? formatNumberAnswer(response.response) : typeof response.response === "object" ? JSON.stringify(response.response) : String(response.response)}</p>
               <ResponseScriptEditor
                 responseId={response.response_id}
                 script={script}

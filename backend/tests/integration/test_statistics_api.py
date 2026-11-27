@@ -157,6 +157,50 @@ def test_statistics_aggregate_all_response_kinds_and_zero_counts(client):
     assert summaries["number-q"]["numeric"]["average"] == 10
 
 
+def test_statistics_numeric_single_and_multi_unit(client):
+    participant_id = str(uuid.uuid4())
+    with connection.transaction(immediate=True) as db:
+        db.execute(
+            """INSERT INTO survey_questions (id, page_id, position, prompt, response_format, required, revision)
+               VALUES ('kg-q', 'page-2', 1, 'Weight', '{"kind":"number","unit":"kg"}', 0, 1),
+                      ('time-q', 'page-2', 2, 'Time', '{"kind":"number","units":["seconds","minutes"]}', 0, 1)"""
+        )
+        db.execute(
+            """INSERT INTO accounts (id, identifier, password_hash, role, created_at)
+               VALUES (?, 'num@test.local', ?, 'participant', datetime('now'))""",
+            (participant_id, hash_password("Password123!")),
+        )
+        submission_id = str(uuid.uuid4())
+        db.execute(
+            """INSERT INTO page_submissions
+               (id, participant_id, page_id, page_revision, idempotency_key, payload_hash, submitted_at)
+               VALUES (?, ?, 'page-2', 1, ?, 'hash', datetime('now'))""",
+            (submission_id, participant_id, str(uuid.uuid4())),
+        )
+        for qid, value in (("kg-q", "70"), ("time-q", '{"value": 30, "unit": "seconds"}')):
+            db.execute(
+                """INSERT INTO response_snapshots
+                   (id, submission_id, question_id, question_revision, prompt_snapshot, response_value)
+                   VALUES (?, ?, ?, 1, 'p', ?)""",
+                (str(uuid.uuid4()), submission_id, qid, value),
+            )
+    csrf = client.post(
+        "/api/auth/login",
+        json={"identifier": "admin@test.local", "password": "Password123!"},
+        headers=auth_headers(client),
+    ).cookies.get("survey_csrf")
+    client.put(
+        "/api/admin/statistics/configuration",
+        headers={"X-CSRF-Token": csrf},
+        json={"selected_question_ids": ["kg-q", "time-q"], "compilation_rules": {}},
+    )
+    result = client.post("/api/admin/statistics/refresh", headers={"X-CSRF-Token": csrf}).json()
+    summaries = {item["question_id"]: item for item in result["question_summaries"]}
+    assert summaries["kg-q"]["unit"] == "kg" and summaries["kg-q"]["numeric"]["average"] == 70
+    assert summaries["time-q"]["units"] == ["seconds", "minutes"]
+    assert summaries["time-q"]["by_unit"]["seconds"]["count"] == 1
+
+
 def test_statistics_returns_unavailable_when_database_is_unavailable(monkeypatch):
     def unavailable(_event_key):
         raise sqlite3.OperationalError("locked")

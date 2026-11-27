@@ -28,7 +28,7 @@ export type AdminQuestion = {
 
 export type AdminResponseFormat =
   | { kind: "text"; max_length: number }
-  | { kind: "number"; unit?: string | null }
+  | { kind: "number"; unit?: string | null; units?: string[] | null; min?: number | null; max?: number | null }
   | { kind: "scale"; min: number; max: number; min_label?: string | null; max_label?: string | null }
   | { kind: "choice"; options: string[] }
   | { kind: "list-choose"; options: string[] };
@@ -67,6 +67,8 @@ export type StatisticsSnapshot = {
     numeric?: { count: number; minimum: number | null; maximum: number | null; average: number | null };
     text?: { count: number; max_length: number };
     unit?: string | null;
+    units?: string[];
+    by_unit?: Record<string, { count: number; minimum: number | null; maximum: number | null; average: number | null }>;
   }>;
 };
 

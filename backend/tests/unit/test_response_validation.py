@@ -32,3 +32,63 @@ def test_list_choose_response_must_match_one_configured_option():
     with pytest.raises(ValueError, match="configured choices"):
         validate_response(response_format, "Gamma")
 
+
+
+NUMBER = {"kind": "number", "min": 30, "max": 250, "units": ["kg", "lb"]}
+
+
+def test_number_format_validation():
+    from app.schemas.survey import NumberResponseFormat
+
+    fmt = NumberResponseFormat(kind="number", units=[" kg ", "lb"], min=1, max=1)
+    assert fmt.units == ["kg", "lb"] and fmt.unit == "kg"
+    for bad in (
+        {"min": 10, "max": 5},
+        {"units": ["kg", "KG"]},
+        {"units": [" "]},
+        {"units": [str(i) for i in range(11)]},
+    ):
+        with pytest.raises(ValueError):
+            NumberResponseFormat(kind="number", **bad)
+        with pytest.raises(ValueError):
+            validate_format({"kind": "number", **bad})
+    validate_format({"kind": "number"})
+
+
+def test_number_answer_range_and_units():
+    validate_response(NUMBER, {"value": 30, "unit": "kg"})
+    validate_response(NUMBER, {"value": 250.0, "unit": "lb"})
+    with pytest.raises(ValueError, match="between 30 and 250"):
+        validate_response(NUMBER, {"value": 20, "unit": "kg"})
+    with pytest.raises(ValueError, match="unit is not one"):
+        validate_response(NUMBER, 50)
+    with pytest.raises(ValueError, match="unit is not one"):
+        validate_response(NUMBER, {"value": 50, "unit": "g"})
+    for bad in (True, float("nan"), float("inf"), "5"):
+        with pytest.raises(ValueError, match="must be a number"):
+            validate_response({"kind": "number", "unit": "cm", "min": 0}, bad)
+    validate_response({"kind": "number", "unit": "cm", "min": 0}, 170)
+    with pytest.raises(ValueError, match="at least 0 cm"):
+        validate_response({"kind": "number", "unit": "cm", "min": 0}, -1)
+    validate_response({"kind": "number"}, -999)
+
+
+def test_number_statistics_split_by_unit():
+    from app.services.statistics_service import _summarize_question
+
+    summary = _summarize_question(
+        "q", "Weight", 1, NUMBER,
+        [{"value": 40, "unit": "kg"}, {"value": 60, "unit": "kg"}, {"value": 100, "unit": "lb"}], 3,
+    )
+    assert summary["by_unit"]["kg"]["average"] == 50
+    assert summary["by_unit"]["lb"]["count"] == 1
+    single = _summarize_question("q", "W", 1, {"kind": "number", "unit": "kg"}, [1, 3], 2)
+    assert single["numeric"]["average"] == 2 and single["unit"] == "kg"
+
+
+def test_statistics_keep_stored_answers_after_config_change():
+    from app.services.statistics_service import _summarize_question
+
+    changed = {"kind": "number", "unit": "kg", "min": 100, "max": 200}
+    summary = _summarize_question("q", "W", 1, changed, [10, 20], 2)
+    assert summary["numeric"]["count"] == 2 and summary["numeric"]["average"] == 15

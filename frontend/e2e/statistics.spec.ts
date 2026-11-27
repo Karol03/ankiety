@@ -53,3 +53,23 @@ test("administrator sees a retryable statistics error", async ({ page }) => {
   await page.getByRole("button", { name: "Refresh" }).click();
   await expect(page.getByText("Statistics are temporarily unavailable")).toBeVisible();
 });
+
+test("administrator sees units and per-unit split in statistics", async ({ page }) => {
+  await mockAdmin(page);
+  await page.unroute("**/api/admin/statistics");
+  await page.route("**/api/admin/statistics", (route) => route.fulfill({
+    json: {
+      id: "snapshot", state: "ready", dataset_as_of: "now", extracted_at: "now",
+      headline: { event_context: "Current event", invited_count: 2, submission_count: 2, completed_count: 2, incomplete_count: 0, completion_rate: 1 },
+      question_summaries: [
+        { question_id: "q1", question_revision: 1, prompt: "Weight", kind: "number", response_count: 1, missing_count: 0, unit: "kg", numeric: { count: 1, minimum: 70, maximum: 70, average: 70 } },
+        { question_id: "q2", question_revision: 1, prompt: "Time", kind: "number", response_count: 2, missing_count: 0, units: ["seconds", "minutes"], by_unit: { seconds: { count: 1, minimum: 30, maximum: 30, average: 30 }, minutes: { count: 1, minimum: 2, maximum: 2, average: 2 } } },
+      ],
+    },
+  }));
+  await page.goto("/panel");
+  await page.getByRole("button", { name: "Statistics" }).click();
+  await expect(page.getByText("Average 70.00 kg")).toBeVisible();
+  await expect(page.getByText("seconds: 1 responses")).toBeVisible();
+  await expect(page.getByText("minutes: 1 responses")).toBeVisible();
+});

@@ -22,11 +22,29 @@ class TextResponseFormat(BaseModel):
 class NumberResponseFormat(BaseModel):
     kind: Literal["number"]
     unit: str | None = Field(default=None, max_length=64)
+    units: list[str] | None = None
+    min: float | None = Field(default=None, allow_inf_nan=False)
+    max: float | None = Field(default=None, allow_inf_nan=False)
 
     @model_validator(mode="after")
     def normalize_unit(self) -> "NumberResponseFormat":
         if self.unit is not None:
             self.unit = self.unit.strip() or None
+        if self.min is not None and self.max is not None and self.min > self.max:
+            raise ValueError("Number minimum must not exceed maximum")
+        if self.units is not None:
+            normalized = [unit.strip() for unit in self.units]
+            if (
+                len(normalized) > 10
+                or any(not unit or len(unit) > 64 for unit in normalized)
+                or len({unit.casefold() for unit in normalized}) != len(normalized)
+            ):
+                raise ValueError(
+                    "Number units must be unique, non-blank, at most 64 characters, max 10"
+                )
+            self.units = normalized or None
+            if self.units:
+                self.unit = self.units[0]
         return self
 
 

@@ -107,18 +107,37 @@ def _summarize_question(
             for option in range(response_format["min"], response_format["max"] + 1)
         }
     elif kind == "number":
-        numbers = [
-            float(value)
-            for value in values
-            if isinstance(value, (int, float)) and not isinstance(value, bool)
-        ]
-        summary["unit"] = response_format.get("unit")
-        summary["numeric"] = {
-            "count": len(numbers),
-            "minimum": min(numbers) if numbers else None,
-            "maximum": max(numbers) if numbers else None,
-            "average": sum(numbers) / len(numbers) if numbers else None,
-        }
+        def aggregate(numbers: list[float]) -> dict[str, Any]:
+            return {
+                "count": len(numbers),
+                "minimum": min(numbers) if numbers else None,
+                "maximum": max(numbers) if numbers else None,
+                "average": sum(numbers) / len(numbers) if numbers else None,
+            }
+
+        def is_number(value: Any) -> bool:
+            return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+        units = response_format.get("units") or []
+        if len(units) >= 2:
+            summary["units"] = units
+            summary["by_unit"] = {
+                unit: aggregate(
+                    [
+                        float(value["value"])
+                        for value in values
+                        if isinstance(value, dict)
+                        and value.get("unit") == unit
+                        and is_number(value.get("value"))
+                    ]
+                )
+                for unit in units
+            }
+        else:
+            summary["unit"] = response_format.get("unit")
+            summary["numeric"] = aggregate(
+                [float(value) for value in values if is_number(value)]
+            )
     elif kind == "text":
         summary["text"] = {
             "count": len(values),

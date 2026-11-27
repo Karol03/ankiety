@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+﻿import { test, expect } from "@playwright/test";
 
 test("participant sees mobile survey entry point", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -125,3 +125,54 @@ test("participant can reach and review list-choose options by keyboard", async (
   await page.keyboard.press("ArrowDown");
   await expect(page.getByLabel("Beta")).toBeChecked();
 });
+
+async function openNumberPage(page: import("@playwright/test").Page, format: object, onSubmit?: (payload: any) => void) {
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Authentication required" } }));
+  await page.route("**/api/auth/login", async (route) => route.fulfill({
+    json: { account: { id: "p1", identifier: "p@example.test", role: "participant" }, next: { status: "in_progress", page_id: "page-1", total_pages: 1 } },
+  }));
+  await page.route("**/api/survey/pages/page-1", async (route) => route.fulfill({
+    json: {
+      id: "page-1", position: 1, title: "First page", revision: 1,
+      questions: [{ id: "n", position: 1, prompt: "Amount", response_format: format, required: true, revision: 1 }],
+    },
+  }));
+  await page.route("**/api/survey/pages/page-1/submissions", async (route) => {
+    onSubmit?.(route.request().postDataJSON());
+    await route.fulfill({ status: 201, json: { submission_id: "s1", submitted_page_id: "page-1", next: { kind: "completed" } } });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByLabel("Identifier").fill("p@example.test");
+  await page.getByLabel("Password").fill("Password123!");
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+test("participant sees unit, range error and inclusive bounds", async ({ page }) => {
+  const payloads: any[] = [];
+  await openNumberPage(page, { kind: "number", unit: "cm", units: ["cm"], min: 50, max: 250 }, (p) => payloads.push(p));
+  await expect(page.getByText("cm", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Amount unit")).toHaveCount(0);
+  await page.getByRole("spinbutton").fill("20");
+  await expect(page.locator(".field-error")).toContainText("between 50 and 250 cm");
+  await page.getByRole("button", { name: "Submit and continue" }).click();
+  expect(payloads).toHaveLength(0);
+  await page.getByRole("spinbutton").fill("250");
+  await expect(page.locator(".field-error")).toHaveCount(0);
+  await page.getByRole("button", { name: "Submit and continue" }).click();
+  await expect(page.getByRole("heading", { name: "Complete" })).toBeVisible();
+  expect(payloads[0].responses).toEqual([{ question_id: "n", value: 250 }]);
+});
+
+test("participant can switch unit and submits value with unit", async ({ page }) => {
+  const payloads: any[] = [];
+  await openNumberPage(page, { kind: "number", units: ["seconds", "minutes"], min: 0, max: 60 }, (p) => payloads.push(p));
+  await page.getByRole("spinbutton").fill("30");
+  await page.getByLabel("Amount unit").selectOption("minutes");
+  await page.getByRole("button", { name: "Submit and continue" }).click();
+  await expect(page.getByRole("heading", { name: "Complete" })).toBeVisible();
+  expect(payloads[0].responses).toEqual([{ question_id: "n", value: { value: 30, unit: "minutes" } }]);
+});
+
+

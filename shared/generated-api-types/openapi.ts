@@ -269,8 +269,11 @@ export interface components {
              * @enum {string}
              */
             kind: "number";
+            unit?: string | null;
+            units?: string[] | null;
+            min?: number | null;
+            max?: number | null;
         };
-        /** PageSubmissionRequest */
         PageSubmissionRequest: {
             /** Page Revision */
             page_revision: number;
