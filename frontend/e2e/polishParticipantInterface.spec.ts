@@ -44,7 +44,7 @@ test.describe("polski interfejs uczestnika", () => {
     await page.getByLabel("E-mail", { exact: true }).fill("guest");
     await page.getByLabel("Hasło").fill("Hasło123!");
     await page.getByRole("button", { name: "Zaloguj się" }).click();
-    await page.getByRole("button", { name: "Zapisz i kontynuuj" }).click();
+    await page.getByRole("button", { name: "Następne" }).click();
     await expect(page.getByRole("alert")).toHaveText("Odpowiedź jest wymagana dla: Imię");
   });
 });

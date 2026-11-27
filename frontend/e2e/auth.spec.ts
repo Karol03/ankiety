@@ -51,7 +51,7 @@ test("authenticated participant remains blocked from the survey on desktop", asy
   await page.goto("/");
 
   await expect(page.getByRole("heading", { name: "Kontynuuj na urządzeniu mobilnym" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Ukończono" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Dziękujemy za zaangażowanie" })).toHaveCount(0);
 });
 
 test("authenticated participant can use the survey on a supported mobile viewport", async ({ page }) => {
@@ -65,7 +65,7 @@ test("authenticated participant can use the survey on a supported mobile viewpor
   }));
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "Ukończono" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dziękujemy za zaangażowanie" })).toBeVisible();
 });
 
 test("participant sees authentication errors", async ({ page }) => {

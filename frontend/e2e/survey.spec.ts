@@ -38,13 +38,13 @@ test("participant must answer required configured formats before advancing", asy
   await page.getByRole("button", { name: "Zaloguj się" }).click();
   await expect(page.getByText("Ankieta dla gości")).toBeVisible();
   await expect(page.getByRole("heading", { name: "First page" })).toBeVisible();
-  await page.getByRole("button", { name: "Zapisz i kontynuuj" }).click();
+  await page.getByRole("button", { name: "Następne" }).click();
   await expect(page.getByText("Odpowiedź jest wymagana dla: Age")).toBeVisible();
   await page.getByLabel("Age").fill("42");
   await page.getByLabel("Choice").selectOption("Yes");
-  await page.getByRole("button", { name: "Zapisz i kontynuuj" }).click();
-  await expect(page.getByRole("heading", { name: "Ukończono" })).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("Ankieta została ukończona.");
+  await page.getByRole("button", { name: "Następne" }).click();
+  await expect(page.getByRole("heading", { name: "Dziękujemy za zaangażowanie" })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Twoja opinia jest nam równie bliska, co wszystkie pozostałe.");
 });
 
 test("participant can search and select one list-choose option", async ({ page }) => {
@@ -89,8 +89,8 @@ test("participant can search and select one list-choose option", async ({ page }
   await page.getByLabel("Preference — wyszukiwanie").fill("");
   await page.getByLabel("Gamma").check();
   await page.getByLabel("Beta").check();
-  await page.getByRole("button", { name: "Zapisz i kontynuuj" }).click();
-  await expect(page.getByRole("heading", { name: "Ukończono" })).toBeVisible();
+  await page.getByRole("button", { name: "Następne" }).click();
+  await expect(page.getByRole("heading", { name: "Dziękujemy za zaangażowanie" })).toBeVisible();
 });
 
 test("participant can reach and review list-choose options by keyboard", async ({ page }) => {
@@ -156,12 +156,12 @@ test("participant sees unit, range error and inclusive bounds", async ({ page })
   await expect(page.getByLabel("Amount — jednostka")).toHaveCount(0);
   await page.getByRole("spinbutton").fill("20");
   await expect(page.locator(".field-error")).toContainText("Wpisz wartość od 50 do 250 cm");
-  await page.getByRole("button", { name: "Zapisz i kontynuuj" }).click();
+  await page.getByRole("button", { name: "Następne" }).click();
   expect(payloads).toHaveLength(0);
   await page.getByRole("spinbutton").fill("250");
   await expect(page.locator(".field-error")).toHaveCount(0);
-  await page.getByRole("button", { name: "Zapisz i kontynuuj" }).click();
-  await expect(page.getByRole("heading", { name: "Ukończono" })).toBeVisible();
+  await page.getByRole("button", { name: "Następne" }).click();
+  await expect(page.getByRole("heading", { name: "Dziękujemy za zaangażowanie" })).toBeVisible();
   expect(payloads[0].responses).toEqual([{ question_id: "n", value: 250 }]);
 });
 
@@ -170,7 +170,7 @@ test("participant can switch unit and submits value with unit", async ({ page })
   await openNumberPage(page, { kind: "number", units: ["seconds", "minutes"], min: 0, max: 60 }, (p) => payloads.push(p));
   await page.getByRole("spinbutton").fill("30");
   await page.getByLabel("Amount — jednostka").selectOption("minutes");
-  await page.getByRole("button", { name: "Zapisz i kontynuuj" }).click();
-  await expect(page.getByRole("heading", { name: "Ukończono" })).toBeVisible();
+  await page.getByRole("button", { name: "Następne" }).click();
+  await expect(page.getByRole("heading", { name: "Dziękujemy za zaangażowanie" })).toBeVisible();
   expect(payloads[0].responses).toEqual([{ question_id: "n", value: { value: 30, unit: "minutes" } }]);
 });

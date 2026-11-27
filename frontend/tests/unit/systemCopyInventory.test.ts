@@ -20,7 +20,7 @@ describe("Polish system-copy contract", () => {
       "Zapisz",
       "Zaloguj się",
       "Utwórz konto",
-      "Zapisz i kontynuuj",
+      "Następne",
       "Panel administracyjny",
       "Dane są tymczasowo niedostępne. Spróbuj ponownie.",
     ]);

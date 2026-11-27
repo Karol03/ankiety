@@ -37,9 +37,9 @@ test("removed participant cannot submit or resume the event", async ({ page }) =
   });
 
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "Zapisz i kontynuuj" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Następne" })).toBeVisible();
   removed = true;
-  await page.getByRole("button", { name: "Zapisz i kontynuuj" }).click();
+  await page.getByRole("button", { name: "Następne" }).click();
   await expect(page.getByText("Brak uprawnień do wykonania tej czynności")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Zaloguj się" })).toBeVisible();

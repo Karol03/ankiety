@@ -104,3 +104,34 @@ def update_question(question_id: str, data: dict) -> dict:
             db.execute("UPDATE survey_pages SET revision = revision + 1 WHERE id = ?", (data["page_id"],))
         revision = current["revision"] + 1
     return {"id": question_id, **data, "revision": revision}
+
+
+def delete_question(question_id: str) -> None:
+    """Hide a question from the survey and admin lists.
+
+    The row is kept (``active = 0``) so already collected answers and saved
+    statistics snapshots that reference it stay intact.
+    """
+    with transaction(immediate=True) as db:
+        current = db.execute(
+            "SELECT page_id FROM survey_questions WHERE id = ? AND active = 1",
+            (question_id,),
+        ).fetchone()
+        if not current:
+            raise ValueError("Survey question does not exist")
+        db.execute("UPDATE survey_questions SET active = 0 WHERE id = ?", (question_id,))
+        # Participants with this page open must reload before submitting.
+        db.execute("UPDATE survey_pages SET revision = revision + 1 WHERE id = ?", (current["page_id"],))
+        # Drop the question from the statistics selection, otherwise the next
+        # configuration save would fail with "unknown question".
+        for row in db.execute(
+            "SELECT id, selected_question_ids FROM statistics_configurations"
+        ).fetchall():
+            selected = json.loads(row["selected_question_ids"])
+            if question_id in selected:
+                db.execute(
+                    """UPDATE statistics_configurations
+                       SET selected_question_ids = ?, revision = revision + 1
+                       WHERE id = ?""",
+                    (json.dumps([qid for qid in selected if qid != question_id]), row["id"]),
+                )

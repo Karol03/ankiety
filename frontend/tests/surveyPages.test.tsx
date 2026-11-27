@@ -21,7 +21,7 @@ describe("survey progression", () => {
   });
 
   it("uses Polish survey navigation and validation copy without changing authored values", () => {
-    expect(pl.survey.submitAndContinue).toBe("Zapisz i kontynuuj");
+    expect(pl.survey.submitAndContinue).toBe("Następne");
     expect(pl.survey.responseRequired).toBe("Odpowiedź jest wymagana dla: ");
     expect(rangeLabel(50, 250)).toBe("od 50 do 250");
     expect(["Alpha", "Beta"]).toEqual(["Alpha", "Beta"]);

@@ -190,7 +190,7 @@ def test_registration_then_login_and_wrong_password(client):
     missing = client.post("/api/auth/login", json={"identifier": "nobody@test.local", "password": "Wrong-Horse-Battery-9"}, headers=auth_headers(client))
     assert bad.status_code == missing.status_code == 401
     assert bad.json() == missing.json()
-    assert bad.json()["message"] == "Nie możemy potwierdzić twojej tożsamości (invalid_credentials)."
+    assert bad.json()["message"] == "Nie możemy potwierdzić twojej tożsamości."
 
 
 def test_login_accepts_email_only(client):

@@ -4,6 +4,7 @@ import type { AdminPage, AdminQuestion } from "../../types/api";
 import { numberFormatPayload } from "../../components/survey/responseFormats";
 import { parseListChooseFile } from "../../components/admin/listImport";
 import { pl } from "../../i18n/pl";
+import DeleteQuestionDialog from "../../components/admin/DeleteQuestionDialog";
 
 export default function AdminQuestionsPage() {
   const [pages, setPages] = useState<AdminPage[]>([]);
@@ -27,6 +28,8 @@ export default function AdminQuestionsPage() {
   const [message, setMessage] = useState("");
   const [optionsError, setOptionsError] = useState("");
   const [selectedFileName, setSelectedFileName] = useState("");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   useEffect(() => {
     Promise.all([api<AdminPage[]>("/admin/pages"), api<AdminQuestion[]>("/admin/questions")])
       .then(([loadedPages, loadedQuestions]) => { setPages(loadedPages); setQuestions(loadedQuestions); })
@@ -63,6 +66,21 @@ export default function AdminQuestionsPage() {
     setOptions("");
     setOptionsError("");
     setSelectedFileName("");
+  }
+  async function deleteQuestion() {
+    if (!editingId) return;
+    setDeleting(true); setError(""); setMessage("");
+    try {
+      await api<void>(`/admin/questions/${editingId}`, { method: "DELETE" });
+      setQuestions((current) => current.filter((question) => question.id !== editingId));
+      resetForm();
+      setMessage("Pytanie zostało usunięte.");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setDeleting(false);
+      setConfirmingDelete(false);
+    }
   }
   async function importListFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -120,8 +138,9 @@ export default function AdminQuestionsPage() {
       else setError(message);
     }
   }
+  const editingQuestion = questions.find((question) => question.id === editingId);
   return <main className="card">
-    <h1>Administracja pytaniami</h1>
+    <h1>Pytania</h1>
     <label>
       <span className="field-label">Edytuj istniejące pytanie</span>
       <select aria-label="Istniejące pytanie" value={editingId} onChange={(e) => {
@@ -178,8 +197,17 @@ export default function AdminQuestionsPage() {
         {optionsError && <p className="message error" role="alert">{optionsError}</p>}
       </>}
       <label><input type="checkbox" checked={required} onChange={(e) => setRequired(e.target.checked)} /> Wymagane</label>
-      <button type="submit">{editingId ? "Zapisz zmiany" : "Dodaj pytanie"}</button>
+      <div className="button-row">
+        <button type="submit">{editingId ? "Zapisz zmiany" : "Dodaj pytanie"}</button>
+        {editingId && <button type="button" className="button button-danger" onClick={() => setConfirmingDelete(true)}>Usuń pytanie</button>}
+      </div>
     </form>
+    {confirmingDelete && editingQuestion && <DeleteQuestionDialog
+      question={editingQuestion}
+      busy={deleting}
+      onCancel={() => setConfirmingDelete(false)}
+      onConfirm={deleteQuestion}
+    />}
     {message && <p className="status">{message}</p>}{error && <p className="error">{error}</p>}
   </main>;
 }

@@ -20,7 +20,13 @@ from app.schemas.statistics import (
 )
 from app.schemas.survey import AdminPageResponse
 from app.services import registration_service, response_script_service
-from app.services.admin_service import create_question, list_pages, list_questions, update_question
+from app.services.admin_service import (
+    create_question,
+    delete_question,
+    list_pages,
+    list_questions,
+    update_question,
+)
 from app.services.participant_service import (
     ParticipantDataUnavailableError,
     get_profile,
@@ -139,6 +145,17 @@ def update_question_route(
         return update_question(question_id, data.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.delete("/questions/{question_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_question_route(question_id: str, session: dict = Depends(current_session)) -> Response:
+    require_admin(session)
+    require_csrf(session)
+    try:
+        delete_question(question_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/statistics/configuration", response_model=StatisticsConfigurationResponse)
