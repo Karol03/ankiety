@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from app.api.dependencies import current_session, require_admin, require_csrf
 from app.api.errors import APIError
-from app.schemas.admin import QuestionCreate
+from app.schemas.admin import QuestionCreate, QuestionOrder
 from app.schemas.participants import (
     ParticipantListResponse,
     ParticipantProfileResponse,
@@ -22,6 +22,7 @@ from app.services.admin_service import (
     delete_question,
     list_pages,
     list_questions,
+    reorder_questions,
     update_question,
 )
 from app.services.participant_service import (
@@ -102,6 +103,16 @@ def question(data: QuestionCreate, session: dict = Depends(current_session)) -> 
     require_csrf(session)
     try:
         return create_question(data.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.put("/questions/order")
+def reorder_questions_route(data: QuestionOrder, session: dict = Depends(current_session)) -> list[dict]:
+    require_admin(session)
+    require_csrf(session)
+    try:
+        return reorder_questions(data.question_ids)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

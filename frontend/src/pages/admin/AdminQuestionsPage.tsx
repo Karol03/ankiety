@@ -55,6 +55,9 @@ export default function AdminQuestionsPage() {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [reordering, setReordering] = useState(false);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dropIndex, setDropIndex] = useState<number | null>(null);
 
   useEffect(() => {
     api<AdminQuestion[]>("/admin/questions")
@@ -62,6 +65,45 @@ export default function AdminQuestionsPage() {
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, []);
+
+  /** Move the question at `from` so it ends up at index `to`, and save. */
+  async function moveQuestion(from: number, to: number) {
+    if (reordering || from === to || to < 0 || to >= questions.length) return;
+    const previous = questions;
+    const next = [...questions];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    setQuestions(next);
+    setReordering(true); setError(""); setMessage("");
+    try {
+      const saved = await api<AdminQuestion[]>("/admin/questions/order", {
+        method: "PUT",
+        body: JSON.stringify({ question_ids: next.map((question) => question.id) }),
+      });
+      setQuestions(saved);
+      setMessage("Kolejność pytań została zapisana.");
+    } catch (e) {
+      setQuestions(previous);
+      setError((e as Error).message);
+    } finally {
+      setReordering(false);
+    }
+  }
+
+  function dropTargetIndex(event: React.DragEvent<HTMLTableRowElement>, index: number) {
+    const box = event.currentTarget.getBoundingClientRect();
+    return event.clientY > box.top + box.height / 2 ? index + 1 : index;
+  }
+
+  function finishDrag() {
+    if (dragIndex !== null && dropIndex !== null) {
+      // dropIndex is an insertion point between rows; convert it to the
+      // moved question's final index.
+      moveQuestion(dragIndex, dropIndex > dragIndex ? dropIndex - 1 : dropIndex);
+    }
+    setDragIndex(null);
+    setDropIndex(null);
+  }
 
   function clearFeedback() {
     setError(""); setFormError(""); setMessage(""); setOptionsError("");
@@ -327,11 +369,13 @@ export default function AdminQuestionsPage() {
       <table className="questions-table">
         <thead>
           <tr>
+            <th scope="col" className="col-handle"><span className="visually-hidden">Przeciągnij, aby zmienić kolejność</span></th>
             <th scope="col" className="col-number">Lp.</th>
             <th scope="col">Pytanie</th>
             <th scope="col" className="col-type">Typ</th>
             <th scope="col" className="col-count">Odpowiedzi</th>
             <th scope="col" className="col-required">Wymagane</th>
+            <th scope="col" className="col-order">Kolejność</th>
           </tr>
         </thead>
         <tbody>
@@ -339,7 +383,22 @@ export default function AdminQuestionsPage() {
             const expanded = editingId === question.id;
             const count = answerCount(question.response_format);
             return <Fragment key={question.id}>
-              <tr className={`question-row${expanded ? " is-expanded" : ""}`} onClick={() => toggleQuestion(question)}>
+              <tr
+                className={[
+                  "question-row",
+                  expanded ? "is-expanded" : "",
+                  dragIndex === index ? "is-dragging" : "",
+                  dropIndex === index && dragIndex !== null ? "is-drop-before" : "",
+                  dropIndex === index + 1 && dragIndex !== null && index === questions.length - 1 ? "is-drop-after" : "",
+                ].filter(Boolean).join(" ")}
+                onClick={() => toggleQuestion(question)}
+                draggable={!reordering}
+                onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", question.id); setDragIndex(index); }}
+                onDragOver={(e) => { if (dragIndex === null) return; e.preventDefault(); setDropIndex(dropTargetIndex(e, index)); }}
+                onDrop={(e) => { e.preventDefault(); finishDrag(); }}
+                onDragEnd={() => { setDragIndex(null); setDropIndex(null); }}
+              >
+                <td className="col-handle" title="Przeciągnij, aby zmienić kolejność" aria-hidden="true">⠿</td>
                 <td className="col-number">{index + 1}</td>
                 <td>
                   <button
@@ -356,23 +415,30 @@ export default function AdminQuestionsPage() {
                 <td className="col-type">{FORMAT_LABELS[question.response_format.kind]}</td>
                 <td className="col-count">{count ?? "—"}</td>
                 <td className="col-required">{question.required ? "Tak" : "Nie"}</td>
+                <td className="col-order" onClick={(e) => e.stopPropagation()}>
+                  <button type="button" className="order-button" aria-label={`Przenieś wyżej: ${question.prompt}`} title="Przenieś wyżej"
+                    disabled={reordering || index === 0} onClick={() => moveQuestion(index, index - 1)}>↑</button>
+                  <button type="button" className="order-button" aria-label={`Przenieś niżej: ${question.prompt}`} title="Przenieś niżej"
+                    disabled={reordering || index === questions.length - 1} onClick={() => moveQuestion(index, index + 1)}>↓</button>
+                </td>
               </tr>
               {expanded && <tr className="question-editor-row" id={`question-editor-${question.id}`}>
-                <td colSpan={5}>{editor}</td>
+                <td colSpan={7}>{editor}</td>
               </tr>}
             </Fragment>;
           })}
           {isNew && <>
             <tr className="question-row is-expanded is-new">
+              <td className="col-handle" />
               <td className="col-number">{questions.length + 1}</td>
-              <td colSpan={4}><strong>Nowe pytanie</strong></td>
+              <td colSpan={5}><strong>Nowe pytanie</strong></td>
             </tr>
             <tr className="question-editor-row">
-              <td colSpan={5}>{editor}</td>
+              <td colSpan={7}>{editor}</td>
             </tr>
           </>}
           {!loading && !questions.length && !isNew && <tr>
-            <td colSpan={5} className="questions-empty">Brak pytań. Kliknij „Nowe pytanie”, aby dodać pierwsze.</td>
+            <td colSpan={7} className="questions-empty">Brak pytań. Kliknij „Nowe pytanie”, aby dodać pierwsze.</td>
           </tr>}
         </tbody>
       </table>

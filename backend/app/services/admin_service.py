@@ -158,3 +158,64 @@ def delete_question(question_id: str) -> None:
         db.execute("UPDATE survey_questions SET active = 0 WHERE id = ?", (question_id,))
         # Participants with this page open must reload before submitting.
         db.execute("UPDATE survey_pages SET revision = revision + 1 WHERE id = ?", (current["page_id"],))
+
+
+def reorder_questions(question_ids: list[str]) -> list[dict]:
+    """Put every active question in the given order.
+
+    The list must contain each active question exactly once. Questions keep
+    their survey page where possible; a question moved among questions of
+    another page joins the page of the question it now follows (or precedes,
+    when it is first), so the survey shows them in exactly this order.
+    """
+    with transaction(immediate=True) as db:
+        rows = db.execute(
+            """SELECT q.id, q.page_id, p.position AS page_position
+               FROM survey_questions q JOIN survey_pages p ON p.id = q.page_id
+               WHERE q.active = 1"""
+        ).fetchall()
+        current = {row["id"]: row for row in rows}
+        if len(question_ids) != len(set(question_ids)) or set(question_ids) != set(current):
+            raise ValueError("Question order must list every question exactly once")
+
+        placement = [(current[qid]["page_id"], current[qid]["page_position"]) for qid in question_ids]
+        # Keep the largest group of questions whose pages are already in survey
+        # order (longest non-decreasing run by page position); only the others
+        # - normally just the moved question - change page.
+        n = len(placement)
+        best = [1] * n
+        parent = [-1] * n
+        for i in range(n):
+            for j in range(i):
+                if placement[j][1] <= placement[i][1] and best[j] + 1 > best[i]:
+                    best[i], parent[i] = best[j] + 1, j
+        kept: set[int] = set()
+        index = max(range(n), key=lambda k: best[k]) if n else -1
+        while index != -1:
+            kept.add(index)
+            index = parent[index]
+        for i in range(n):
+            if i in kept:
+                continue
+            if i > 0:
+                placement[i] = placement[i - 1]
+            else:
+                placement[i] = placement[min(kept)]
+
+        touched_pages: set[str] = set()
+        positions: dict[str, int] = {}
+        for qid, (page_id, _) in zip(question_ids, placement):
+            positions[page_id] = positions.get(page_id, 0) + 1
+            before = db.execute(
+                "SELECT page_id, position FROM survey_questions WHERE id = ?", (qid,)
+            ).fetchone()
+            if (before["page_id"], before["position"]) != (page_id, positions[page_id]):
+                touched_pages.update({before["page_id"], page_id})
+                db.execute(
+                    "UPDATE survey_questions SET page_id = ?, position = ? WHERE id = ?",
+                    (page_id, positions[page_id], qid),
+                )
+        # Participants with a changed page open must reload before submitting.
+        for page_id in touched_pages:
+            db.execute("UPDATE survey_pages SET revision = revision + 1 WHERE id = ?", (page_id,))
+    return list_questions()

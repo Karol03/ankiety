@@ -52,6 +52,7 @@ _TRANSLATIONS = {
     "choice options must be unique": "Opcje wyboru muszą być unikalne",
     "list-choose options must be unique": "Opcje listy muszą być unikalne",
     "Prompt and response format are required": "Treść pytania i format odpowiedzi są wymagane",
+    "Question order must list every question exactly once": "Kolejność musi zawierać każde pytanie dokładnie raz. Odśwież listę pytań",
     "Survey page does not exist": "Strona ankiety nie istnieje",
     "Question position is invalid or already used": "Pozycja pytania jest nieprawidłowa lub już używana",
     "Survey question does not exist": "Pytanie ankiety nie istnieje",

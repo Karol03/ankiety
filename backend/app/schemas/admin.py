@@ -15,3 +15,7 @@ class QuestionCreate(BaseModel):
     # Python run for every answer to this question, with the answer bound to
     # the variable ``answer``. Blank or missing means no script.
     script: str | None = Field(default=None, max_length=5000)
+
+
+class QuestionOrder(BaseModel):
+    question_ids: list[str]

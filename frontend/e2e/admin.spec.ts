@@ -147,7 +147,7 @@ test("administrator can edit an existing list-choose question", async ({ page })
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Otwórz administrację" }).click();
-  await page.getByRole("button", { name: "Preference" }).click();
+  await page.getByRole("button", { name: "Preference", exact: true }).click();
   await page.getByLabel("Opcje listy").fill("Beta\nGamma");
   await page.getByRole("button", { name: "Zapisz zmiany" }).click();
   await expect(page.getByText("Pytanie zostało zaktualizowane.")).toBeVisible();
@@ -208,7 +208,7 @@ test("administrator gets Polish feedback and keeps options after invalid txt imp
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Otwórz administrację" }).click();
-  await page.getByRole("button", { name: "Preference" }).click();
+  await page.getByRole("button", { name: "Preference", exact: true }).click();
   await page.getByLabel("Importuj opcje z pliku TXT").setInputFiles({
     name: "options.csv",
     mimeType: "text/csv",
@@ -281,4 +281,29 @@ test("administrator configures number range and units and sees min>max rejected"
   await page.getByRole("button", { name: "Dodaj pytanie" }).click();
   await expect(page.getByText("Pytanie zostało dodane.")).toBeVisible();
   expect(saved[0]).toMatchObject({ kind: "number", min: 30, max: 250, units: ["kg", "lb"] });
+});
+
+test("administrator reorders questions by dragging a row", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({
+    json: { account: { id: "a1", identifier: "admin@centrum-koordynacji.pl", role: "administrator" }, next: { status: "completed", total_pages: 1 } },
+  }));
+  const make = (id: string, position: number) => ({
+    id, page_id: "page-1", position, prompt: `Pytanie ${id}`, revision: 1, required: false, script: null,
+    response_format: { kind: "text", max_length: 100 },
+  });
+  await page.route("**/api/admin/questions", (route) => route.fulfill({ json: [make("a", 1), make("b", 2), make("c", 3)] }));
+  let savedOrder: string[] = [];
+  await page.route("**/api/admin/questions/order", async (route) => {
+    savedOrder = route.request().postDataJSON().question_ids;
+    await route.fulfill({ json: savedOrder.map((id, index) => make(id, index + 1)) });
+  });
+  await page.goto("/panel");
+  await page.getByRole("button", { name: "Pytania" }).click();
+  const rows = page.locator(".question-row");
+  await rows.nth(2).dragTo(rows.nth(0), { targetPosition: { x: 40, y: 4 } });
+  await expect(page.getByText("Kolejność pytań została zapisana.")).toBeVisible();
+  expect(savedOrder).toEqual(["c", "a", "b"]);
+  await expect(page.locator(".question-row-toggle")).toHaveText(["Pytanie c", "Pytanie a", "Pytanie b"]);
 });
