@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { pl } from "../../i18n/pl";
+import { isValidEmail } from "./credentialValidation";
 
 export default function LoginPage({
   onLogin,
@@ -16,6 +17,10 @@ export default function LoginPage({
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setError("");
+    if (!isValidEmail(identifier)) {
+      setError(pl.auth.invalidEmail);
+      return;
+    }
     try { await onLogin(identifier, password); } catch (e) { setError((e as Error).message); }
   }
   return (
@@ -25,10 +30,10 @@ export default function LoginPage({
         <h1>{pl.auth.signIn}</h1>
         <p className="editorial-lede">{pl.auth.signInLead}</p>
       </div>
-      <form onSubmit={submit}>
+      <form onSubmit={submit} noValidate>
         <label className="field">
-          <span className="field-label">{pl.auth.identifier}</span>
-          <input aria-label={pl.auth.identifier} value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={pl.auth.identifier} />
+          <span className="field-label">{pl.auth.email}</span>
+          <input aria-label={pl.auth.email} required type="email" autoComplete="email" inputMode="email" value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={pl.auth.email} />
         </label>
         <label className="field">
           <span className="field-label">{pl.auth.password}</span>

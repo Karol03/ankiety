@@ -80,7 +80,7 @@ test("participant sees authentication errors", async ({ page }) => {
     },
   }));
   await page.goto("/");
-  await page.getByLabel("Identyfikator").fill("invalid@example.test");
+  await page.getByLabel("E-mail", { exact: true }).fill("invalid@example.test");
   await page.getByLabel("Hasło").fill("Hasło123!");
   await page.getByRole("button", { name: "Zaloguj się" }).click();
   await expect(page.getByText("Nie możemy potwierdzić twojej tożsamości (invalid_credentials).")).toBeVisible();
@@ -108,8 +108,8 @@ test("form loaded while open shows the closed message when submit is refused", a
   }));
   await page.goto("/");
   await page.getByRole("button", { name: "Utwórz konto" }).click();
-  await page.getByLabel("Imię i nazwisko").fill("Nowy gość");
-  await page.getByLabel("Nazwa użytkownika").fill("new@example.test");
+  await page.getByLabel("Imię", { exact: true }).fill("Gość");
+  await page.getByLabel("E-mail", { exact: true }).fill("new@example.test");
   await page.getByLabel("Hasło").fill("Hasło123!");
   await page.getByRole("button", { name: "Utwórz konto" }).click();
   await expect(page.getByRole("alert")).toHaveText(message);

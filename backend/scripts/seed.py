@@ -12,7 +12,6 @@ from app.auth.service import hash_password
 from app.db.connection import initialize_database, transaction
 
 ADMIN_IDENTIFIER = "admin@centrum-koordynacji.pl"
-LEGACY_ADMIN_IDENTIFIER = "admin@example.test"
 
 
 def main() -> None:
@@ -23,15 +22,6 @@ def main() -> None:
     initialize_database()
     now = datetime.now(timezone.utc).isoformat()
     with transaction(immediate=True) as db:
-        db.execute(
-            """UPDATE accounts
-               SET identifier = ?
-               WHERE identifier = ?
-                 AND NOT EXISTS (
-                   SELECT 1 FROM accounts WHERE identifier = ?
-                 )""",
-            (ADMIN_IDENTIFIER, LEGACY_ADMIN_IDENTIFIER, ADMIN_IDENTIFIER),
-        )
         admin_id = str(uuid.uuid4())
         db.execute(
             """INSERT INTO accounts

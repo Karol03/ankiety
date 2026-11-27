@@ -8,7 +8,11 @@ from app.api.errors import APIError
 from app.api.messages import IDENTIFIER_EXISTS, NAME_EXISTS
 from app.auth.service import hash_password, new_account_id, normalize_identifier, normalize_name
 from app.db.connection import transaction
-from app.services.credential_validation import validate_name, validate_password_strength
+from app.services.credential_validation import (
+    validate_email,
+    validate_name,
+    validate_password_strength,
+)
 from app.services.registration_service import RegistrationClosedError, get_state
 
 
@@ -21,7 +25,6 @@ def _identifier_exists() -> APIError:
 
 
 def create_participant(name: str, identifier: str, password: str) -> dict[str, Any]:
-    username = normalize_identifier(identifier)
     account_id = new_account_id()
     try:
         with transaction(immediate=True) as db:
@@ -29,6 +32,7 @@ def create_participant(name: str, identifier: str, password: str) -> dict[str, A
                 raise RegistrationClosedError()
             clean_name = validate_name(name)
             name_key = normalize_name(clean_name)
+            username = normalize_identifier(validate_email(identifier))
             if db.execute("SELECT 1 FROM accounts WHERE name_normalized = ?", (name_key,)).fetchone():
                 raise _name_exists()
             if db.execute("SELECT 1 FROM accounts WHERE identifier = ?", (username,)).fetchone():

@@ -13,10 +13,11 @@ NOT_FOUND = "Nie znaleziono"
 FRONTEND_NOT_INSTALLED = "Interfejs nie jest zainstalowany"
 REQUEST_FAILED = "Żądanie nie powiodło się"
 REGISTRATION_CLOSED = "Nie chcemy Cię tutaj. Prosimy wyjść."
-INVALID_NAME = "Wpisz prawidłowe imię i nazwisko"
+INVALID_NAME = "Imię może zawierać tylko litery"
+INVALID_EMAIL = "Wpisz prawidłowy adres e-mail"
 NAME_IN_USE = "To imię jest już w użyciu"
-NAME_EXISTS = "To imię i nazwisko jest już zajęte"
-IDENTIFIER_EXISTS = "Ta nazwa użytkownika jest już zarejestrowana"
+NAME_EXISTS = "To imię jest już zajęte"
+IDENTIFIER_EXISTS = "Ten adres e-mail jest już zarejestrowany"
 WEAK_PASSWORD = "Podane hasło jest już używane"
 
 _TRANSLATIONS = {
@@ -44,6 +45,8 @@ _TRANSLATIONS = {
     "Number units must be unique, non-blank, at most 64 characters, max 10": "Jednostki liczbowe muszą być unikalne, niepuste, mieć najwyżej 64 znaki i występować maksymalnie 10 razy",
     "Scale minimum must be less than maximum": "Minimum skali musi być mniejsze od maksimum",
     "List-choose options cannot be blank": "Opcje listy nie mogą być puste",
+    "List-choose options must be at most 256 characters": "Opcje listy mogą mieć najwyżej 256 znaków",
+    "List-choose options must contain at most 10000 options": "Lista może zawierać najwyżej 10000 opcji",
     "List-choose options must be unique": "Opcje listy muszą być unikalne",
     "Choice options cannot be blank": "Opcje wyboru nie mogą być puste",
     "Choice options must be unique": "Opcje wyboru muszą być unikalne",

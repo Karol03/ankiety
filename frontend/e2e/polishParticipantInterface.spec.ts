@@ -19,11 +19,11 @@ test.describe("polski interfejs uczestnika", () => {
       }
 
       await expect(page.getByRole("heading", { name: "Zaloguj się" })).toBeVisible();
-      await expect(page.getByLabel("Identyfikator")).toBeVisible();
+      await expect(page.getByLabel("E-mail", { exact: true })).toBeVisible();
       await expect(page.getByLabel("Hasło")).toBeVisible();
       await page.getByRole("button", { name: "Utwórz konto" }).click();
       await expect(page.getByRole("heading", { name: "Utwórz konto" })).toBeVisible();
-      await expect(page.getByLabel("Imię i nazwisko")).toBeVisible();
+      await expect(page.getByLabel("Imię", { exact: true })).toBeVisible();
     });
   }
 
@@ -41,7 +41,7 @@ test.describe("polski interfejs uczestnika", () => {
       },
     }));
     await page.goto("/");
-    await page.getByLabel("Identyfikator").fill("guest");
+    await page.getByLabel("E-mail", { exact: true }).fill("guest");
     await page.getByLabel("Hasło").fill("Hasło123!");
     await page.getByRole("button", { name: "Zaloguj się" }).click();
     await page.getByRole("button", { name: "Zapisz i kontynuuj" }).click();

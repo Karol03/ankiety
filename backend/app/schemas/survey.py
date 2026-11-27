@@ -2,6 +2,9 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+LIST_CHOOSE_MAX_OPTIONS = 10000
+LIST_CHOOSE_MAX_OPTION_LENGTH = 256
+
 
 class ResponseInput(BaseModel):
     question_id: str
@@ -81,13 +84,15 @@ class ChoiceResponseFormat(BaseModel):
 
 class ListChooseResponseFormat(BaseModel):
     kind: Literal["list-choose"]
-    options: list[str] = Field(min_length=1)
+    options: list[str] = Field(min_length=1, max_length=LIST_CHOOSE_MAX_OPTIONS)
 
     @model_validator(mode="after")
     def normalize_options(self) -> "ListChooseResponseFormat":
         normalized = [option.strip() for option in self.options]
         if any(not option for option in normalized):
             raise ValueError("List-choose options cannot be blank")
+        if any(len(option) > LIST_CHOOSE_MAX_OPTION_LENGTH for option in normalized):
+            raise ValueError("List-choose options must be at most 256 characters")
         if len({option.casefold() for option in normalized}) != len(normalized):
             raise ValueError("List-choose options must be unique")
         self.options = normalized

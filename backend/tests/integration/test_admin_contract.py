@@ -88,6 +88,24 @@ def test_admin_rejects_ambiguous_list_choose_options(client):
     assert response.status_code == 422
 
 
+def test_admin_rejects_list_choose_options_over_shared_limits(client):
+    headers = _admin_csrf(client)
+    body = {
+        "page_id": "page-2",
+        "position": 1,
+        "prompt": "Large list",
+        "response_format": {"kind": "list-choose", "options": ["x" * 257]},
+        "required": True,
+    }
+    assert client.post("/api/admin/questions", headers=headers, json=body).status_code == 422
+
+    body["response_format"] = {
+        "kind": "list-choose",
+        "options": [str(index) for index in range(10001)],
+    }
+    assert client.post("/api/admin/questions", headers=headers, json=body).status_code == 422
+
+
 def test_admin_number_question_range_and_units_round_trip_and_validation(client):
     headers = _admin_csrf(client)
     body = {

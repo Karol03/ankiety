@@ -9,12 +9,15 @@ from app.auth.service import (
     verify_password,
 )
 from app.db.connection import get_connection
+from app.services.credential_validation import is_valid_email
 
 
 def login(identifier: str, password: str) -> tuple[dict, str, str]:
     normalized = normalize_identifier(identifier)
     if not allow_login(normalized):
         raise ValueError("Too many login attempts; try again later")
+    if not is_valid_email(normalized):
+        raise ValueError("Invalid credentials")
     with get_connection() as db:
         row = db.execute(
             "SELECT id, identifier, password_hash, role, disabled_at FROM accounts WHERE identifier = ?",

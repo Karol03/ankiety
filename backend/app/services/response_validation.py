@@ -3,6 +3,8 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from app.schemas.survey import LIST_CHOOSE_MAX_OPTION_LENGTH, LIST_CHOOSE_MAX_OPTIONS
+
 SUPPORTED_FORMATS = {"text", "number", "scale", "choice", "list-choose"}
 
 
@@ -52,6 +54,10 @@ def validate_format(response_format: dict[str, Any]) -> None:
         if any(not isinstance(option, str) or not option.strip() for option in options):
             raise ValueError(f"{kind} options cannot be blank")
         normalized = [option.strip() for option in options]
+        if kind == "list-choose" and len(normalized) > LIST_CHOOSE_MAX_OPTIONS:
+            raise ValueError("List-choose options must contain at most 10000 options")
+        if kind == "list-choose" and any(len(option) > LIST_CHOOSE_MAX_OPTION_LENGTH for option in normalized):
+            raise ValueError("List-choose options must be at most 256 characters")
         if len({option.casefold() for option in normalized}) != len(normalized):
             raise ValueError(f"{kind} options must be unique")
         response_format["options"] = normalized

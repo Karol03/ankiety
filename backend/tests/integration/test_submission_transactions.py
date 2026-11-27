@@ -113,3 +113,57 @@ def test_optional_list_choose_question_can_be_skipped(client):
         headers={"X-CSRF-Token": login.cookies.get("survey_csrf")},
     )
     assert response.status_code == 201
+
+
+def test_updating_list_options_preserves_historical_submitted_value(client):
+    from app.db.connection import get_connection, transaction
+
+    with transaction(immediate=True) as db:
+        db.execute(
+            """INSERT INTO survey_questions
+               (id, page_id, position, prompt, response_format, required, revision)
+               VALUES ('historical-list-question', 'page-1', 2, 'Preference',
+                       '{"kind":"list-choose","options":["Alpha","Beta"]}', 1, 1)"""
+        )
+        db.execute("UPDATE survey_pages SET revision = 2 WHERE id = 'page-1'")
+
+    participant_login = register_and_login(client)
+    submitted = client.post(
+        "/api/survey/pages/page-1/submissions",
+        json={
+            "page_revision": 2,
+            "idempotency_key": "historical-list-123",
+            "responses": [
+                {"question_id": "question-1", "value": "Ada"},
+                {"question_id": "historical-list-question", "value": "Alpha"},
+            ],
+        },
+        headers={"X-CSRF-Token": participant_login.cookies.get("survey_csrf")},
+    )
+    assert submitted.status_code == 201
+
+    admin_login = client.post(
+        "/api/auth/login",
+        json={"identifier": "admin@test.local", "password": "Correct-Horse-Battery-9"},
+        headers=auth_headers(client),
+    )
+    updated = client.put(
+        "/api/admin/questions/historical-list-question",
+        json={
+            "page_id": "page-1",
+            "position": 2,
+            "prompt": "Preference",
+            "response_format": {"kind": "list-choose", "options": ["Gamma", "Delta"]},
+            "required": True,
+        },
+        headers={"X-CSRF-Token": admin_login.cookies.get("survey_csrf")},
+    )
+    assert updated.status_code == 200
+
+    with get_connection() as db:
+        snapshot = db.execute(
+            "SELECT response_value FROM response_snapshots WHERE question_id = ?",
+            ("historical-list-question",),
+        ).fetchone()
+    assert snapshot is not None
+    assert snapshot["response_value"] == '"Alpha"'

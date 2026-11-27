@@ -33,7 +33,7 @@ test("participant must answer required configured formats before advancing", asy
   }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByLabel("Identyfikator").fill("p@example.test");
+  await page.getByLabel("E-mail", { exact: true }).fill("p@example.test");
   await page.getByLabel("Hasło").fill("Hasło123!");
   await page.getByRole("button", { name: "Zaloguj się" }).click();
   await expect(page.getByText("Ankieta dla gości")).toBeVisible();
@@ -79,7 +79,7 @@ test("participant can search and select one list-choose option", async ({ page }
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByLabel("Identyfikator").fill("p@example.test");
+  await page.getByLabel("E-mail", { exact: true }).fill("p@example.test");
   await page.getByLabel("Hasło").fill("Hasło123!");
   await page.getByRole("button", { name: "Zaloguj się" }).click();
   await page.getByLabel("Preference — wyszukiwanie").fill("be");
@@ -115,7 +115,7 @@ test("participant can reach and review list-choose options by keyboard", async (
   }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByLabel("Identyfikator").fill("p@example.test");
+  await page.getByLabel("E-mail", { exact: true }).fill("p@example.test");
   await page.getByLabel("Hasło").fill("Hasło123!");
   await page.getByRole("button", { name: "Zaloguj się" }).click();
   await page.getByLabel("Preference — wyszukiwanie").focus();
@@ -144,7 +144,7 @@ async function openNumberPage(page: import("@playwright/test").Page, format: obj
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByLabel("Identyfikator").fill("p@example.test");
+  await page.getByLabel("E-mail", { exact: true }).fill("p@example.test");
   await page.getByLabel("Hasło").fill("Hasło123!");
   await page.getByRole("button", { name: "Zaloguj się" }).click();
 }

@@ -33,6 +33,17 @@ def test_list_choose_response_must_match_one_configured_option():
         validate_response(response_format, "Gamma")
 
 
+def test_list_choose_format_enforces_option_length_and_count_limits():
+    with pytest.raises(ValueError, match="at most 256"):
+        validate_format({"kind": "list-choose", "options": ["x" * 257]})
+
+    with pytest.raises(ValueError, match="at most 10000"):
+        validate_format({"kind": "list-choose", "options": [str(index) for index in range(10001)]})
+
+    options = [str(index) for index in range(10000)]
+    validate_format({"kind": "list-choose", "options": options})
+
+
 
 NUMBER = {"kind": "number", "min": 30, "max": 250, "units": ["kg", "lb"]}
 

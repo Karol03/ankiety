@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { api } from "../../services/apiClient";
 import type { AdminPage, AdminQuestion } from "../../types/api";
 import { numberFormatPayload } from "../../components/survey/responseFormats";
+import { parseListChooseFile } from "../../components/admin/listImport";
+import { pl } from "../../i18n/pl";
 
 export default function AdminQuestionsPage() {
   const [pages, setPages] = useState<AdminPage[]>([]);
@@ -24,6 +26,7 @@ export default function AdminQuestionsPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [optionsError, setOptionsError] = useState("");
+  const [selectedFileName, setSelectedFileName] = useState("");
   useEffect(() => {
     Promise.all([api<AdminPage[]>("/admin/pages"), api<AdminQuestion[]>("/admin/questions")])
       .then(([loadedPages, loadedQuestions]) => { setPages(loadedPages); setQuestions(loadedQuestions); })
@@ -36,6 +39,7 @@ export default function AdminQuestionsPage() {
     setPosition(question.position);
     setFormat(question.response_format.kind);
     setRequired(question.required);
+    setSelectedFileName("");
     if (question.response_format.kind === "list-choose") setOptions(question.response_format.options.join("\n"));
     else if (question.response_format.kind === "choice") setOptions(question.response_format.options.join(", "));
     else if (question.response_format.kind === "text") setMaxLength(question.response_format.max_length);
@@ -58,6 +62,21 @@ export default function AdminQuestionsPage() {
     setPrompt("");
     setOptions("");
     setOptionsError("");
+    setSelectedFileName("");
+  }
+  async function importListFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const importedOptions = await parseListChooseFile(file);
+      setOptions(importedOptions.join("\n"));
+      setSelectedFileName(file.name);
+      setOptionsError("");
+    } catch (e) {
+      setOptionsError((e as Error).message);
+    } finally {
+      event.target.value = "";
+    }
   }
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -97,7 +116,7 @@ export default function AdminQuestionsPage() {
       resetForm();
     } catch (e) {
       const message = (e as Error).message;
-      if (format === "list-choose" && message.includes("List options")) setOptionsError(message);
+      if (format === "list-choose") setOptionsError(message);
       else setError(message);
     }
   }
@@ -120,7 +139,14 @@ export default function AdminQuestionsPage() {
       </select>
       <input aria-label="Treść pytania" value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Treść pytania" required />
       <input aria-label="Pozycja pytania" type="number" min="1" value={position} onChange={(e) => setPosition(Number(e.target.value))} required />
-      <select aria-label="Format odpowiedzi" value={format} onChange={(e) => setFormat(e.target.value as typeof format)}>
+      <select aria-label="Format odpowiedzi" value={format} onChange={(e) => {
+        const nextFormat = e.target.value as typeof format;
+        setFormat(nextFormat);
+        if (nextFormat !== "list-choose") {
+          setSelectedFileName("");
+          setOptionsError("");
+        }
+      }}>
         <option value="text">Tekst</option><option value="number">Liczba</option><option value="scale">Skala</option><option value="choice">Wybór</option><option value="list-choose">Lista wyboru</option>
       </select>
       {format === "text" &&       <input aria-label="Limit znaków" type="number" min="1" max="10000" value={maxLength} onChange={(e) => setMaxLength(Number(e.target.value))} />}
@@ -137,6 +163,17 @@ export default function AdminQuestionsPage() {
       </div>}
       {format === "choice" && <input aria-label="Opcje wyboru" value={options} onChange={(e) => setOptions(e.target.value)} placeholder="Opcja 1, Opcja 2" required />}
       {format === "list-choose" && <>
+        <label>
+          <span className="field-label">{pl.admin.importListFile}</span>
+          <input
+            aria-label={pl.admin.importListFile}
+            type="file"
+            accept=".txt,text/plain"
+            onChange={importListFile}
+          />
+          <small>{pl.admin.importListHelp}</small>
+          {selectedFileName && <span role="status">{pl.admin.selectedFile}: {selectedFileName}</span>}
+        </label>
         <textarea aria-label="Opcje listy" value={options} onChange={(e) => setOptions(e.target.value)} placeholder={"Jedna opcja w wierszu"} required />
         {optionsError && <p className="message error" role="alert">{optionsError}</p>}
       </>}

@@ -35,10 +35,10 @@ describe("registration closed state", () => {
     expect(html).toMatch(/<button[^>]*disabled[^>]*>Utwórz konto<\/button>/);
   });
 
-  it("requires a name and username on the register page", () => {
+  it("requires a name and e-mail on the register page", () => {
     const html = renderToStaticMarkup(<RegisterPage onRegister={async () => undefined} onBack={() => undefined} />);
-    expect(html).toMatch(/<input[^>]*aria-label="Imię i nazwisko"[^>]*required/);
-    expect(html).toMatch(/<input[^>]*aria-label="Nazwa użytkownika"[^>]*required/);
+    expect(html).toMatch(/<input[^>]*aria-label="Imię"[^>]*required/);
+    expect(html).toMatch(/<input[^>]*aria-label="E-mail"[^>]*required/);
   });
 
   it("hides the register link and shows the message on the login page when closed", () => {

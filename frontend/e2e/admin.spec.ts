@@ -27,7 +27,7 @@ test("administrator sign-in form stays within the desktop viewport", async ({ pa
   }));
   expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth);
   await expect(page.getByRole("heading", { name: "Zaloguj się" })).toBeVisible();
-  await expect(page.getByLabel("Identyfikator")).toBeVisible();
+  await expect(page.getByLabel("E-mail", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Hasło")).toBeVisible();
 });
 
@@ -43,7 +43,7 @@ test("administrator can sign in to the panel from desktop", async ({ page }) => 
   }));
   await page.route("**/api/admin/participants", async (route) => route.fulfill({ json: { participants: [] } }));
   await page.goto("/panel");
-  await page.getByLabel("Identyfikator").fill("admin@example.test");
+  await page.getByLabel("E-mail", { exact: true }).fill("admin@example.test");
   await page.getByLabel("Hasło").fill("Hasło123!");
   await page.getByRole("button", { name: "Zaloguj się" }).click();
 
@@ -59,7 +59,7 @@ test("administrator can retry after invalid desktop panel credentials", async ({
     json: { message: "Nieprawidłowe dane logowania" },
   }));
   await page.goto("/panel");
-  await page.getByLabel("Identyfikator").fill("admin@example.test");
+  await page.getByLabel("E-mail", { exact: true }).fill("admin@example.test");
   await page.getByLabel("Hasło").fill("wrong-password");
   await page.getByRole("button", { name: "Zaloguj się" }).click();
 
@@ -151,6 +151,71 @@ test("administrator can edit an existing list-choose question", async ({ page })
   await page.getByLabel("Opcje listy").fill("Beta\nGamma");
   await page.getByRole("button", { name: "Zapisz zmiany" }).click();
   await expect(page.getByText("Pytanie zostało zaktualizowane.")).toBeVisible();
+});
+
+test("administrator can import ordered list-choose options from a txt file", async ({ page }) => {
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({
+    json: { account: { id: "a1", identifier: "admin@centrum-koordynacji.pl", role: "administrator" }, next: { status: "completed", total_pages: 1 } },
+  }));
+  await page.route("**/api/admin/pages", async (route) => route.fulfill({
+    json: [{ id: "page-1", position: 1, title: "First page", revision: 1 }],
+  }));
+  await page.route("**/api/admin/questions", async (route) => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({ json: [] });
+      return;
+    }
+    const body = route.request().postDataJSON();
+    expect(body.response_format).toEqual({ kind: "list-choose", options: ["Alpha", "Beta", "Gamma"] });
+    await route.fulfill({ status: 201, json: { id: "q1", revision: 1, ...body } });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Otwórz administrację" }).click();
+  await page.getByLabel("Strona ankiety").selectOption("page-1");
+  await page.getByLabel("Treść pytania").fill("Preference");
+  await page.getByLabel("Format odpowiedzi").selectOption("list-choose");
+  await page.getByLabel("Importuj opcje z pliku TXT").setInputFiles({
+    name: "options.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("\uFEFF Alpha \r\n\r\nBeta\rGamma  "),
+  });
+  await expect(page.getByRole("status")).toHaveText("Wybrany plik: options.txt");
+  await expect(page.getByLabel("Opcje listy")).toHaveValue("Alpha\nBeta\nGamma");
+  await page.getByRole("button", { name: "Dodaj pytanie" }).click();
+  await expect(page.getByText("Pytanie zostało dodane.")).toBeVisible();
+});
+
+test("administrator gets Polish feedback and keeps options after invalid txt import", async ({ page }) => {
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({
+    json: { account: { id: "a1", identifier: "admin@centrum-koordynacji.pl", role: "administrator" }, next: { status: "completed", total_pages: 1 } },
+  }));
+  await page.route("**/api/admin/pages", async (route) => route.fulfill({
+    json: [{ id: "page-1", position: 1, title: "First page", revision: 1 }],
+  }));
+  await page.route("**/api/admin/questions", async (route) => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        json: [{
+          id: "q1", page_id: "page-1", position: 1, prompt: "Preference", revision: 1, required: false,
+          response_format: { kind: "list-choose", options: ["Alpha", "Beta"] },
+        }],
+      });
+      return;
+    }
+    await route.fulfill({ status: 201, json: {} });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Otwórz administrację" }).click();
+  await page.getByLabel("Istniejące pytanie").selectOption("q1");
+  await page.getByLabel("Importuj opcje z pliku TXT").setInputFiles({
+    name: "options.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("Alpha\nAlpha"),
+  });
+  await expect(page.getByRole("alert")).toHaveText("Plik musi mieć rozszerzenie .txt.");
+  await expect(page.getByLabel("Opcje listy")).toHaveValue("Alpha\nBeta");
 });
 
 test("administrator can disable and enable registration", async ({ page }) => {

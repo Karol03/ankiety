@@ -16,6 +16,12 @@ describe("administrator question placement", () => {
     expect(format).toEqual({ kind: "list-choose", options: ["Alpha", "Beta", "Gamma"] });
     expect(false).toBe(false);
   });
+
+  it("supports the ordered options produced by a text-file import", async () => {
+    const { parseListChooseFile } = await import("../src/components/admin/listImport");
+    const file = new File([" Alpha \n\nBeta\nGamma"], "options.txt", { type: "text/plain" });
+    await expect(parseListChooseFile(file)).resolves.toEqual(["Alpha", "Beta", "Gamma"]);
+  });
 });
 
 describe("registration control", () => {

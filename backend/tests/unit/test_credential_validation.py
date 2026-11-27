@@ -4,7 +4,7 @@ from app.api.errors import APIError
 from app.services import credential_validation as cv
 
 
-@pytest.mark.parametrize("name", ["An3a", "", "   ", "Ann a", "A" * 101])
+@pytest.mark.parametrize("name", ["An3a", "", "   ", "Ann a", "Ann-a", "A" * 101])
 def test_invalid_names(name):
     with pytest.raises(APIError) as exc:
         cv.validate_name(name)
@@ -35,6 +35,24 @@ def test_local_name_index_is_loaded_without_names_dataset(tmp_path, monkeypatch)
         cv.validate_name("ANNA")
     assert exc.value.code == "name_in_use"
     assert cv.validate_name("Xavier") == "Xavier"
+
+
+@pytest.mark.parametrize(
+    "email",
+    ["", "anna", "anna@", "@test.pl", "anna@test", "anna@test.p", "an na@test.pl", "anna..k@test.pl",
+     ".anna@test.pl", "anna@-test.pl", "anna@test..pl", "a@b.c", "x" * 250 + "@t.pl"],
+)
+def test_invalid_emails(email):
+    with pytest.raises(APIError) as exc:
+        cv.validate_email(email)
+    assert exc.value.code == "invalid_email"
+    assert exc.value.message == "Wpisz prawidłowy adres e-mail"
+
+
+@pytest.mark.parametrize("email", ["anna@test.pl", "Anna.Nowak+ankieta@mail.example.com", "  a_b-c@sub.domain.io  "])
+def test_valid_emails(email):
+    assert cv.validate_email(email) == email.strip()
+    assert cv.is_valid_email(email)
 
 
 def test_password_strength():

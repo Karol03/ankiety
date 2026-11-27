@@ -9,6 +9,17 @@ from app.auth import service as auth_service
 from app.auth.service import hash_password
 from app.db import connection
 from app.main import app
+
+LIST_IMPORT_FIXTURES = {
+    "valid": "\ufeff Alpha \r\n\r\nBeta\rGamma",
+    "duplicate": "Alpha\n alpha",
+    "overlong": "x" * 257,
+    "over_count": "\n".join(str(index) for index in range(10001)),
+    "unsupported_extension": "options.csv",
+    "invalid_utf8": bytes([0xC3, 0x28]),
+}
+
+
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(connection, "DB_PATH", tmp_path / "test.sqlite3")

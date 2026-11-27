@@ -120,11 +120,11 @@ def test_registration_reopens_and_expires(client):
     assert _register(client, "late@test.local").status_code == 403
 
 def test_register_response_shape_and_no_password(client):
-    response = _register(client, "Anna_K")
+    response = _register(client, "Anna.K@Test.local")
     assert response.status_code == 201
     body = response.json()
     assert set(body) == {"id", "identifier", "name", "role"}
-    assert body["identifier"] == "anna_k" and body["name"] == "Xavier" and body["role"] == "participant"
+    assert body["identifier"] == "anna.k@test.local" and body["name"] == "Xavier" and body["role"] == "participant"
     assert "Correct-Horse" not in response.text
 
 
@@ -133,12 +133,20 @@ def test_register_validation_errors(client):
     assert _register(client, identifier="  ").status_code == 422
     assert _register(client, password="short").status_code == 422
     assert _register(client, password="x" * 73).status_code == 422
-    assert _register(client, identifier="u" * 101).status_code == 422
-    for bad in ("An3a", "123", "__"):
+    assert _register(client, identifier="u" * 255).status_code == 422
+    for bad in ("An3a", "123", "__", "Xav ier", "Xav-ier"):
         res = _register(client, name=bad)
         assert res.status_code == 422
         assert res.json()["code"] == "invalid_name"
-        assert res.json()["message"] == "Wpisz prawidłowe imię i nazwisko"
+        assert res.json()["message"] == "Imię może zawierać tylko litery"
+
+
+def test_register_requires_real_email(client):
+    for bad in ("anna_k", "anna@", "@test.local", "anna@test", "anna@@test.local", "an na@test.local", "anna..k@test.local", "anna@-test.local"):
+        res = _register(client, identifier=bad)
+        assert res.status_code == 422, bad
+        assert res.json()["code"] == "invalid_email"
+        assert res.json()["message"] == "Wpisz prawidłowy adres e-mail"
 
 
 def test_name_in_use_rejects_case_insensitive_substrings(client):
@@ -153,45 +161,43 @@ def test_name_in_use_rejects_case_insensitive_substrings(client):
 
 
 def test_duplicate_name_and_username(client):
-    assert _register(client, "anna_k").status_code == 201
-    same_name = _register(client, "other", name="XAVIER")
+    assert _register(client, "anna_k@test.local").status_code == 201
+    same_name = _register(client, "other@test.local", name="XAVIER")
     assert same_name.status_code == 409
     assert same_name.json()["code"] == "name_exists"
-    assert same_name.json()["message"] == "To imię i nazwisko jest już zajęte"
-    same_user = _register(client, "ANNA_K", name="Bella")
+    assert same_name.json()["message"] == "To imię jest już zajęte"
+    same_user = _register(client, "ANNA_K@TEST.LOCAL", name="Bella")
     assert same_user.status_code == 409
     assert same_user.json()["code"] == "identifier_exists"
-    assert same_user.json()["message"] == "Ta nazwa użytkownika jest już zarejestrowana"
+    assert same_user.json()["message"] == "Ten adres e-mail jest już zarejestrowany"
 
 
 def test_weak_password_rejected_and_ordering(client):
-    weak = _register(client, "bella_k", name="Bella", password="password123")
+    weak = _register(client, "bella_k@test.local", name="Bella", password="password123")
     assert weak.status_code == 422
     assert weak.json()["code"] == "weak_password"
     assert weak.json()["message"] == "Podane hasło jest już używane"
-    assert _register(client, "anna_k").status_code == 201
+    assert _register(client, "anna_k@test.local").status_code == 201
     # name duplicate is reported before a weak password
-    assert _register(client, "x_k", name="Xavier", password="password123").json()["code"] == "name_exists"
+    assert _register(client, "x_k@test.local", name="Xavier", password="password123").json()["code"] == "name_exists"
 
 
 def test_registration_then_login_and_wrong_password(client):
-    assert _register(client, "anna_k").status_code == 201
-    ok = client.post("/api/auth/login", json={"identifier": "anna_k", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
+    assert _register(client, "anna_k@test.local").status_code == 201
+    ok = client.post("/api/auth/login", json={"identifier": "anna_k@test.local", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
     assert ok.status_code == 200
-    bad = client.post("/api/auth/login", json={"identifier": "anna_k", "password": "Wrong-Horse-Battery-9"}, headers=auth_headers(client))
-    missing = client.post("/api/auth/login", json={"identifier": "nobody", "password": "Wrong-Horse-Battery-9"}, headers=auth_headers(client))
+    bad = client.post("/api/auth/login", json={"identifier": "anna_k@test.local", "password": "Wrong-Horse-Battery-9"}, headers=auth_headers(client))
+    missing = client.post("/api/auth/login", json={"identifier": "nobody@test.local", "password": "Wrong-Horse-Battery-9"}, headers=auth_headers(client))
     assert bad.status_code == missing.status_code == 401
     assert bad.json() == missing.json()
     assert bad.json()["message"] == "Nie możemy potwierdzić twojej tożsamości (invalid_credentials)."
 
 
-def test_legacy_accounts_without_name_coexist(client):
-    from app.db import connection
-
-    with connection.transaction(immediate=True) as db:
-        for ident in ("legacy1", "legacy2"):
-            db.execute(
-                "INSERT INTO accounts (id, identifier, password_hash, role, created_at) VALUES (?, ?, 'x', 'participant', datetime('now'))",
-                (ident, ident),
-            )
-    assert _register(client, "anna_k").status_code == 201
+def test_login_accepts_email_only(client):
+    assert _register(client, "anna_k@test.local").status_code == 201
+    ok = client.post("/api/auth/login", json={"identifier": "  ANNA_K@test.local ", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
+    assert ok.status_code == 200
+    for bad in ("anna_k", "anna_k@test"):
+        res = client.post("/api/auth/login", json={"identifier": bad, "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
+        assert res.status_code == 401
+        assert res.json()["code"] == "invalid_credentials"

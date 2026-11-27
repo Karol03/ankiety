@@ -8,7 +8,7 @@ class Credentials(BaseModel):
 
 class RegisterRequest(BaseModel):
     name: str = Field(min_length=1, max_length=100)
-    identifier: str = Field(min_length=1, max_length=100)
+    identifier: str = Field(min_length=1, max_length=254)
     password: str = Field(min_length=8, max_length=72)
 
     @field_validator("name", "identifier")

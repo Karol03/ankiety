@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ApiRequestError } from "../../services/apiClient";
 import { pl } from "../../i18n/pl";
+import { registrationError } from "./credentialValidation";
 
 export default function RegisterPage({
   onRegister,
@@ -20,6 +21,11 @@ export default function RegisterPage({
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setError("");
+    const validationError = registrationError(name, identifier);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
     try { await onRegister(name, identifier, password); } catch (e) {
       setError((e as Error).message);
       if ((e as ApiRequestError).code === "registration_closed") onClosed?.((e as Error).message);
@@ -32,14 +38,14 @@ export default function RegisterPage({
         <h1>{pl.auth.createAccount}</h1>
         <p className="editorial-lede">{pl.auth.registerLead}</p>
       </div>
-      <form onSubmit={submit}>
+      <form onSubmit={submit} noValidate>
         <label className="field">
           <span className="field-label">{pl.auth.name}</span>
-          <input aria-label={pl.auth.name} required value={name} onChange={(e) => setName(e.target.value)} placeholder={pl.auth.name} />
+          <input aria-label={pl.auth.name} required autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={pl.auth.name} />
         </label>
         <label className="field">
-          <span className="field-label">{pl.auth.username}</span>
-          <input aria-label={pl.auth.username} required value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={pl.auth.username} />
+          <span className="field-label">{pl.auth.email}</span>
+          <input aria-label={pl.auth.email} required type="email" autoComplete="email" inputMode="email" value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={pl.auth.email} />
         </label>
         <label className="field">
           <span className="field-label">{pl.auth.password}</span>
