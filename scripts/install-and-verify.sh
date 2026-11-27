@@ -37,7 +37,7 @@ set +a
 COMPOSE_ARGS=(--profile tunnel)
 
 compose "${COMPOSE_ARGS[@]}" build --pull
-compose "${COMPOSE_ARGS[@]}" up -d
+compose "${COMPOSE_ARGS[@]}" up -d --remove-orphans
 
 for attempt in $(seq 1 30); do
   status="$(compose ps -q app | xargs -r docker inspect --format '{{.State.Health.Status}}' 2>/dev/null || true)"
