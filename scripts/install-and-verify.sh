@@ -12,7 +12,7 @@ fi
 command -v docker >/dev/null || { echo "Docker is required." >&2; exit 1; }
 docker compose version >/dev/null || { echo "Docker Compose v2 is required." >&2; exit 1; }
 
-ENV_FILE="${HOME}/.env"
+ENV_FILE="/opt/.env"
 [[ -f "$ENV_FILE" ]] || {
   echo "Missing ${ENV_FILE}. Copy .env.example there and set its values." >&2
   exit 1

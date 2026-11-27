@@ -5,13 +5,13 @@ Cloudflare Tunnel and allow SSH only in the server firewall. SQLite is stored in
 the Docker volume `survey_collection_data`, and the application and tunnel use
 `restart: unless-stopped`.
 
-The secret configuration must be kept outside the repository in `~/.env`:
+The secret configuration must be kept outside the repository in `/opt/.env`:
 
 ```bash
-cp .env.example ~/.env
+cp .env.example /opt/.env
 ```
 
-Set `CLOUDFLARE_TUNNEL_TOKEN` in `~/.env`, then run:
+Set `CLOUDFLARE_TUNNEL_TOKEN` in `/opt/.env`, then run:
 
 ```bash
 bash scripts/install-and-verify.sh
@@ -25,10 +25,10 @@ seed data are idempotent.
 To inspect or update the deployment:
 
 ```bash
-docker compose --env-file ~/.env --profile tunnel ps
-docker compose --env-file ~/.env --profile tunnel logs -f
-docker compose --env-file ~/.env --profile tunnel pull cloudflared
-docker compose --env-file ~/.env --profile tunnel up -d
+docker compose --env-file /opt/.env --profile tunnel ps
+docker compose --env-file /opt/.env --profile tunnel logs -f
+docker compose --env-file /opt/.env --profile tunnel pull cloudflared
+docker compose --env-file /opt/.env --profile tunnel up -d
 ```
 
 Back up the persistent database before upgrades:
