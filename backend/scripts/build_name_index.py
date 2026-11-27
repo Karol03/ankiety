@@ -1,21 +1,28 @@
 from __future__ import annotations
 
-import gzip
+import csv
 import sys
+import unicodedata
 from pathlib import Path
 
-from names_dataset import NameDataset
+
+def normalize_name(value: str) -> str:
+    return unicodedata.normalize("NFC", value.strip()).casefold()
 
 
-def main() -> None:
-    output = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("app/data/name_index.txt.gz")
-    output.parent.mkdir(parents=True, exist_ok=True)
-    dataset = NameDataset()
-    names = set(dataset.first_names or {}) | set(dataset.last_names or {})
-    with gzip.open(output, "wt", encoding="utf-8") as names_file:
-        for name in sorted(name.casefold() for name in names):
-            names_file.write(name + "\n")
+def build_index(source: Path, destination: Path) -> int:
+    with source.open("r", encoding="utf-8-sig", newline="") as source_file:
+        names = {
+            normalize_name(row["imie"])
+            for row in csv.DictReader(source_file)
+            if row.get("imie") and normalize_name(row["imie"])
+        }
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text("\n".join(sorted(names)) + "\n", encoding="utf-8")
+    return len(names)
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) != 3:
+        raise SystemExit("usage: build_name_index.py SOURCE_CSV DESTINATION")
+    print(build_index(Path(sys.argv[1]), Path(sys.argv[2])))

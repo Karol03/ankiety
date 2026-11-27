@@ -4,15 +4,15 @@ from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response,
 
 from app.api.dependencies import current_session, require_csrf
 from app.api.errors import APIError
-from app.api.messages import CSRF_FAILED
-from app.schemas.registration import RegistrationStatusResponse
-from app.services import registration_service
-from app.services.registration_service import REGISTRATION_CLOSED_MESSAGE, RegistrationClosedError
+from app.api.messages import CSRF_FAILED, login_failure_message
 from app.auth.service import COOKIE_SECURE
 from app.schemas.auth import AccountResponse, AuthResponse, Credentials, RegisterRequest
+from app.schemas.registration import RegistrationStatusResponse
+from app.services import registration_service
 from app.services.account_service import create_participant
 from app.services.auth_service import account_from_session, login, logout
 from app.services.progression_service import current_progress
+from app.services.registration_service import REGISTRATION_CLOSED_MESSAGE, RegistrationClosedError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -74,7 +74,8 @@ def sign_in(
     try:
         account, raw_session, csrf = login(credentials.identifier, credentials.password)
     except ValueError as exc:
-        raise HTTPException(status_code=401, detail=str(exc)) from exc
+        code = "login_rate_limited" if str(exc) == "Too many login attempts; try again later" else "invalid_credentials"
+        raise APIError(401, code, login_failure_message(code)) from exc
     set_session(response, raw_session)
     response.set_cookie("survey_csrf", csrf, httponly=False, secure=COOKIE_SECURE, samesite="lax", max_age=8 * 60 * 60)
     if existing_session:

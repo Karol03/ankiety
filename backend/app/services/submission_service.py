@@ -38,6 +38,8 @@ def submit_page(participant_id: str, page_id: str, payload: dict) -> dict:
             "SELECT * FROM survey_questions WHERE page_id = ? AND active = 1 ORDER BY position",
             (page_id,),
         ).fetchall()
+        if len({item["question_id"] for item in payload["responses"]}) != len(payload["responses"]):
+            raise ValueError("Response contains a duplicate question")
         responses = {item["question_id"]: item["value"] for item in payload["responses"]}
         question_ids = {question["id"] for question in questions}
         unknown = set(responses) - question_ids
@@ -45,7 +47,9 @@ def submit_page(participant_id: str, page_id: str, payload: dict) -> dict:
             raise ValueError("Response contains an unknown question")
         for question in questions:
             value = responses.get(question["id"])
-            if question["required"] and (value is None or value == ""):
+            if question["required"] and (
+                value is None or value == "" or (isinstance(value, str) and not value.strip())
+            ):
                 raise ValueError(f"Response required for question {question['id']}")
             if value is not None:
                 validate_response(json.loads(question["response_format"]), value)

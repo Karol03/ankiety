@@ -52,10 +52,9 @@ def validate_format(response_format: dict[str, Any]) -> None:
         if any(not isinstance(option, str) or not option.strip() for option in options):
             raise ValueError(f"{kind} options cannot be blank")
         normalized = [option.strip() for option in options]
-        if kind == "list-choose":
-            if len({option.casefold() for option in normalized}) != len(normalized):
-                raise ValueError("list-choose options must be unique")
-            response_format["options"] = normalized
+        if len({option.casefold() for option in normalized}) != len(normalized):
+            raise ValueError(f"{kind} options must be unique")
+        response_format["options"] = normalized
 
 
 def _is_finite_number(value: Any) -> bool:

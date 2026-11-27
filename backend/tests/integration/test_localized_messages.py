@@ -16,7 +16,7 @@ def test_common_api_errors_are_localized_without_changing_codes(client):
 def test_validation_messages_are_localized_and_keep_field_errors(client):
     response = client.post(
         "/api/auth/register",
-        json={"name": "Anna", "identifier": "user", "password": "short"},
+        json={"name": "Xavier", "identifier": "user", "password": "short"},
         headers=auth_headers(client),
     )
     assert response.status_code == 422
@@ -42,7 +42,7 @@ def test_authorization_and_submission_conflict_messages_are_polish(client):
 
     client.post(
         "/api/auth/register",
-        json={"name": "Anna", "identifier": "person@test.local", "password": "Correct-Horse-Battery-9"},
+        json={"name": "Xavier", "identifier": "person@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     )
     login = client.post(

@@ -1,4 +1,4 @@
-from typing import Annotated, Literal, Union
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -68,6 +68,16 @@ class ChoiceResponseFormat(BaseModel):
     kind: Literal["choice"]
     options: list[str] = Field(min_length=1)
 
+    @model_validator(mode="after")
+    def normalize_options(self) -> "ChoiceResponseFormat":
+        normalized = [option.strip() for option in self.options]
+        if any(not option for option in normalized):
+            raise ValueError("Choice options cannot be blank")
+        if len({option.casefold() for option in normalized}) != len(normalized):
+            raise ValueError("Choice options must be unique")
+        self.options = normalized
+        return self
+
 
 class ListChooseResponseFormat(BaseModel):
     kind: Literal["list-choose"]
@@ -85,13 +95,7 @@ class ListChooseResponseFormat(BaseModel):
 
 
 ResponseFormat = Annotated[
-    Union[
-        TextResponseFormat,
-        NumberResponseFormat,
-        ScaleResponseFormat,
-        ChoiceResponseFormat,
-        ListChooseResponseFormat,
-    ],
+    TextResponseFormat | NumberResponseFormat | ScaleResponseFormat | ChoiceResponseFormat | ListChooseResponseFormat,
     Field(discriminator="kind"),
 ]
 

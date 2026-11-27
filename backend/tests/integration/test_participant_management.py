@@ -77,7 +77,7 @@ def test_participant_profile_is_explicit_and_removal_is_destructive(client):
 def test_participant_cannot_access_management_endpoints(client):
     client.post(
         "/api/auth/register",
-        json={"name": "Anna", "identifier": "person@test.local", "password": "Correct-Horse-Battery-9"},
+        json={"name": "Xavier", "identifier": "person@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     )
     client.post(

@@ -29,7 +29,7 @@ def test_admin_can_configure_and_refresh_statistics(client):
 def test_participant_cannot_view_statistics(client):
     client.post(
         "/api/auth/register",
-        json={"name": "Anna", "identifier": "person@test.local", "password": "Correct-Horse-Battery-9"},
+        json={"name": "Xavier", "identifier": "person@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     )
     login = client.post(

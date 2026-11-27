@@ -31,7 +31,7 @@ def test_register_login_and_current_account(client):
     headers = auth_headers(client)
     registered = client.post(
         "/api/auth/register",
-        json={"name": "Anna", "identifier": "person@test.local", "password": "Correct-Horse-Battery-9"},
+        json={"name": "Xavier", "identifier": "person@test.local", "password": "Correct-Horse-Battery-9"},
         headers=headers,
     )
     assert registered.status_code == 201
@@ -61,7 +61,7 @@ def test_invalid_login_and_no_recovery_endpoint(client):
     assert client.post("/api/auth/recover", json={}).status_code == 404
 
 
-def _register(client, identifier="person@test.local", name="Anna", password="Correct-Horse-Battery-9"):
+def _register(client, identifier="person@test.local", name="Xavier", password="Correct-Horse-Battery-9"):
     return client.post(
         "/api/auth/register",
         json={"name": name, "identifier": identifier, "password": password},
@@ -91,7 +91,7 @@ def test_registration_closed_blocks_signup_but_not_login(client):
     blocked = _register(client, "new@test.local")
     assert blocked.status_code == 403
     assert blocked.json() == {"code": "registration_closed", "message": status["message"], "field_errors": {}}
-    assert client.post("/api/auth/register", json={"name": "Anna", "identifier": "x@test.local", "password": "Correct-Horse-Battery-9"}).status_code == 403
+    assert client.post("/api/auth/register", json={"name": "Xavier", "identifier": "x@test.local", "password": "Correct-Horse-Battery-9"}).status_code == 403
 
     existing = client.post(
         "/api/auth/login",
@@ -124,7 +124,7 @@ def test_register_response_shape_and_no_password(client):
     assert response.status_code == 201
     body = response.json()
     assert set(body) == {"id", "identifier", "name", "role"}
-    assert body["identifier"] == "anna_k" and body["name"] == "Anna" and body["role"] == "participant"
+    assert body["identifier"] == "anna_k" and body["name"] == "Xavier" and body["role"] == "participant"
     assert "Correct-Horse" not in response.text
 
 
@@ -134,16 +134,27 @@ def test_register_validation_errors(client):
     assert _register(client, password="short").status_code == 422
     assert _register(client, password="x" * 73).status_code == 422
     assert _register(client, identifier="u" * 101).status_code == 422
-    for bad in ("An3a", "Xqzzy", "Anna Bella"):
+    for bad in ("An3a", "123", "__"):
         res = _register(client, name=bad)
         assert res.status_code == 422
         assert res.json()["code"] == "invalid_name"
         assert res.json()["message"] == "Wpisz prawidłowe imię i nazwisko"
 
 
+def test_name_in_use_rejects_case_insensitive_substrings(client):
+    for name in ("Karol", "JOANNA", "Marek55", "Mateusz__51"):
+        response = _register(client, identifier=f"{name.lower()}@test.local", name=name)
+        assert response.status_code == 422
+        assert response.json() == {
+            "code": "name_in_use",
+            "message": "To imię jest już w użyciu",
+            "field_errors": {},
+        }
+
+
 def test_duplicate_name_and_username(client):
     assert _register(client, "anna_k").status_code == 201
-    same_name = _register(client, "other", name="ANNA")
+    same_name = _register(client, "other", name="XAVIER")
     assert same_name.status_code == 409
     assert same_name.json()["code"] == "name_exists"
     assert same_name.json()["message"] == "To imię i nazwisko jest już zajęte"
@@ -160,7 +171,7 @@ def test_weak_password_rejected_and_ordering(client):
     assert weak.json()["message"] == "Podane hasło jest już używane"
     assert _register(client, "anna_k").status_code == 201
     # name duplicate is reported before a weak password
-    assert _register(client, "x_k", name="Anna", password="password123").json()["code"] == "name_exists"
+    assert _register(client, "x_k", name="Xavier", password="password123").json()["code"] == "name_exists"
 
 
 def test_registration_then_login_and_wrong_password(client):
@@ -171,6 +182,7 @@ def test_registration_then_login_and_wrong_password(client):
     missing = client.post("/api/auth/login", json={"identifier": "nobody", "password": "Wrong-Horse-Battery-9"}, headers=auth_headers(client))
     assert bad.status_code == missing.status_code == 401
     assert bad.json() == missing.json()
+    assert bad.json()["message"] == "Nie możemy potwierdzić twojej tożsamości (invalid_credentials)."
 
 
 def test_legacy_accounts_without_name_coexist(client):

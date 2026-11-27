@@ -13,6 +13,8 @@ const polishFallbacks: Record<string, string> = {
   not_found: "Nie znaleziono",
   database_unavailable: "Baza danych jest zajęta lub niedostępna. Spróbuj ponownie",
   request_error: "Żądanie nie powiodło się",
+  invalid_credentials: "Nie możemy potwierdzić twojej tożsamości (invalid_credentials).",
+  login_rate_limited: "Nie możemy potwierdzić twojej tożsamości (login_rate_limited).",
 };
 
 export function csrfCookieName(path: string): "survey_auth_csrf" | "survey_csrf" {

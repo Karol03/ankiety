@@ -14,6 +14,7 @@ FRONTEND_NOT_INSTALLED = "Interfejs nie jest zainstalowany"
 REQUEST_FAILED = "Żądanie nie powiodło się"
 REGISTRATION_CLOSED = "Nie chcemy Cię tutaj. Prosimy wyjść."
 INVALID_NAME = "Wpisz prawidłowe imię i nazwisko"
+NAME_IN_USE = "To imię jest już w użyciu"
 NAME_EXISTS = "To imię i nazwisko jest już zajęte"
 IDENTIFIER_EXISTS = "Ta nazwa użytkownika jest już zarejestrowana"
 WEAK_PASSWORD = "Podane hasło jest już używane"
@@ -26,6 +27,7 @@ _TRANSLATIONS = {
     "Invalid credentials": INVALID_CREDENTIALS,
     "Too many login attempts; try again later": LOGIN_RATE_LIMITED,
     "Please enter a valid name": INVALID_NAME,
+    "To imię jest już w użyciu": NAME_IN_USE,
     "This name already exists": NAME_EXISTS,
     "This username is already registered": IDENTIFIER_EXISTS,
     "The provided password is already in use": WEAK_PASSWORD,
@@ -43,6 +45,10 @@ _TRANSLATIONS = {
     "Scale minimum must be less than maximum": "Minimum skali musi być mniejsze od maksimum",
     "List-choose options cannot be blank": "Opcje listy nie mogą być puste",
     "List-choose options must be unique": "Opcje listy muszą być unikalne",
+    "Choice options cannot be blank": "Opcje wyboru nie mogą być puste",
+    "Choice options must be unique": "Opcje wyboru muszą być unikalne",
+    "choice options must be unique": "Opcje wyboru muszą być unikalne",
+    "list-choose options must be unique": "Opcje listy muszą być unikalne",
     "Prompt and response format are required": "Treść pytania i format odpowiedzi są wymagane",
     "Survey page does not exist": "Strona ankiety nie istnieje",
     "Question position is invalid or already used": "Pozycja pytania jest nieprawidłowa lub już używana",
@@ -62,6 +68,7 @@ _TRANSLATIONS = {
     "Idempotency key was reused with a different payload": "Klucz idempotencji został użyty ponownie z innym ładunkiem",
     "Survey page has changed; reload before submitting": "Strona ankiety zmieniła się. Odśwież ją przed wysłaniem",
     "Response contains an unknown question": "Odpowiedź zawiera nieznane pytanie",
+    "Response contains a duplicate question": "Odpowiedź zawiera powtórzone pytanie",
     "Response unit is not one of the configured units": "Jednostka odpowiedzi nie należy do skonfigurowanych jednostek",
     "Response must be a number": "Odpowiedź musi być liczbą",
     "Response must be text": "Odpowiedź musi być tekstem",
@@ -74,6 +81,10 @@ _TRANSLATIONS = {
     "Statistics configuration changed; reload before saving": "Konfiguracja statystyk zmieniła się. Odśwież ją przed zapisaniem",
     "Statistics snapshot does not exist": "Migawka statystyk nie istnieje",
 }
+
+
+def login_failure_message(code: str) -> str:
+    return f"Nie możemy potwierdzić twojej tożsamości ({code})."
 
 
 def localized_message(message: str | None) -> str:
@@ -123,6 +134,8 @@ def localized_message(message: str | None) -> str:
 def localized_fallback(code: str | None, fallback: str | None = None) -> str:
     messages = {
         "authentication_required": AUTHENTICATION_REQUIRED,
+        "invalid_credentials": login_failure_message("invalid_credentials"),
+        "login_rate_limited": login_failure_message("login_rate_limited"),
         "database_unavailable": DATABASE_UNAVAILABLE,
         "forbidden": "Brak uprawnień do wykonania tej czynności",
         "not_found": NOT_FOUND,

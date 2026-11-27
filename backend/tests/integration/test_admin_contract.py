@@ -2,7 +2,7 @@ from conftest import auth_headers
 
 
 def test_participant_cannot_access_admin_and_admin_can_add_question(client):
-    client.post("/api/auth/register", json={"name": "Anna", "identifier": "person@test.local", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
+    client.post("/api/auth/register", json={"name": "Xavier", "identifier": "person@test.local", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
     participant_login = client.post(
         "/api/auth/login",
         json={"identifier": "person@test.local", "password": "Correct-Horse-Battery-9"},
@@ -125,7 +125,7 @@ def _admin_csrf(client):
 
 def test_registration_requires_admin(client):
     assert client.get("/api/admin/registration").status_code == 401
-    client.post("/api/auth/register", json={"name": "Anna", "identifier": "p@test.local", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
+    client.post("/api/auth/register", json={"name": "Xavier", "identifier": "p@test.local", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
     login = client.post("/api/auth/login", json={"identifier": "p@test.local", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
     csrf = {"X-CSRF-Token": login.cookies.get("survey_csrf")}
     assert client.get("/api/admin/registration").status_code == 403

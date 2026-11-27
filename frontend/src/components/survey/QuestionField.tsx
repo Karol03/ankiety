@@ -59,16 +59,50 @@ export default function QuestionField({
         </select>
       ) : question.response_format.kind === "number" ? (
         <NumberInput question={question} value={value} onChange={onChange} />
+      ) : question.response_format.kind === "scale" ? (
+        <ScaleInput question={question} value={value} onChange={onChange} />
       ) : (
         <input
           className="control"
           type={inputType(question.response_format)}
+          maxLength={question.response_format.kind === "text" ? question.response_format.max_length : undefined}
           value={value === undefined ? "" : String(value)}
           required={question.required}
           onChange={(event) => onChange(event.target.value === "" ? undefined : event.target.value)}
         />
       )}
     </label>
+  );
+}
+
+function ScaleInput({
+  question,
+  value,
+  onChange,
+}: {
+  question: Question;
+  value: unknown;
+  onChange: (value: QuestionValue) => void;
+}) {
+  const format = question.response_format;
+  if (format.kind !== "scale") return null;
+  return (
+    <div className="scale-field">
+      <span className="scale-label">{format.min_label ?? format.min}</span>
+      <input
+        className="control"
+        type="range"
+        min={format.min}
+        max={format.max}
+        step="1"
+        value={typeof value === "number" ? value : format.min}
+        required={question.required}
+        onChange={(event) => onChange(Number(event.target.value))}
+        aria-label={question.prompt}
+      />
+      <span className="scale-label">{format.max_label ?? format.max}</span>
+      <output>{typeof value === "number" ? value : format.min}</output>
+    </div>
   );
 }
 

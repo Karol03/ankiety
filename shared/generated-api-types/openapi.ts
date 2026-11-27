@@ -230,6 +230,18 @@ export interface components {
             /** Options */
             options: string[];
         };
+        /** ScaleResponseFormat */
+        ScaleResponseFormat: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "scale";
+            min: number;
+            max: number;
+            min_label?: string | null;
+            max_label?: string | null;
+        };
         /** ListChooseResponseFormat */
         ListChooseResponseFormat: {
             /**
@@ -310,7 +322,7 @@ export interface components {
             /** Prompt */
             prompt: string;
             /** Response Format */
-            response_format: components["schemas"]["TextResponseFormat"] | components["schemas"]["NumberResponseFormat"] | components["schemas"]["ChoiceResponseFormat"] | components["schemas"]["ListChooseResponseFormat"];
+            response_format: components["schemas"]["TextResponseFormat"] | components["schemas"]["NumberResponseFormat"] | components["schemas"]["ChoiceResponseFormat"] | components["schemas"]["ListChooseResponseFormat"] | components["schemas"]["ScaleResponseFormat"];
             /**
              * Required
              * @default false
@@ -326,7 +338,7 @@ export interface components {
             /** Prompt */
             prompt: string;
             /** Response Format */
-            response_format: components["schemas"]["TextResponseFormat"] | components["schemas"]["NumberResponseFormat"] | components["schemas"]["ChoiceResponseFormat"] | components["schemas"]["ListChooseResponseFormat"];
+            response_format: components["schemas"]["TextResponseFormat"] | components["schemas"]["NumberResponseFormat"] | components["schemas"]["ChoiceResponseFormat"] | components["schemas"]["ListChooseResponseFormat"] | components["schemas"]["ScaleResponseFormat"];
             /** Required */
             required: boolean;
             /** Revision */
@@ -359,6 +371,7 @@ export interface components {
              * @enum {string}
              */
             kind: "text";
+            max_length?: number;
         };
         /** ValidationError */
         ValidationError: {

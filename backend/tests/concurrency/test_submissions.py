@@ -3,7 +3,7 @@ from conftest import auth_headers
 
 
 def test_duplicate_submission_has_one_success(client):
-    client.post("/api/auth/register", json={"name": "Anna", "identifier": "person@test.local", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
+    client.post("/api/auth/register", json={"name": "Xavier", "identifier": "person@test.local", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
     login = client.post("/api/auth/login", json={"identifier": "person@test.local", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
     csrf = login.cookies.get("survey_csrf")
     payload = {

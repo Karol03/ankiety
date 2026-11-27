@@ -2,7 +2,7 @@ from conftest import auth_headers
 
 
 def register_and_login(client):
-    client.post("/api/auth/register", json={"name": "Anna", "identifier": "person@test.local", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
+    client.post("/api/auth/register", json={"name": "Xavier", "identifier": "person@test.local", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
     return client.post(
         "/api/auth/login",
         json={"identifier": "person@test.local", "password": "Correct-Horse-Battery-9"},

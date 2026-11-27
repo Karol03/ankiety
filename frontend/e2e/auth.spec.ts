@@ -71,12 +71,19 @@ test("authenticated participant can use the survey on a supported mobile viewpor
 test("participant sees authentication errors", async ({ page }) => {
   await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
   await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Uwierzytelnienie jest wymagane" } }));
-  await page.route("**/api/auth/login", async (route) => route.fulfill({ status: 401, json: { message: "Nieprawidłowe dane logowania" } }));
+  await page.route("**/api/auth/login", async (route) => route.fulfill({
+    status: 401,
+    json: {
+      code: "invalid_credentials",
+      message: "Nie możemy potwierdzić twojej tożsamości (invalid_credentials).",
+      field_errors: {},
+    },
+  }));
   await page.goto("/");
   await page.getByLabel("Identyfikator").fill("invalid@example.test");
   await page.getByLabel("Hasło").fill("Hasło123!");
   await page.getByRole("button", { name: "Zaloguj się" }).click();
-  await expect(page.getByText("Nieprawidłowe dane logowania")).toBeVisible();
+  await expect(page.getByText("Nie możemy potwierdzić twojej tożsamości (invalid_credentials).")).toBeVisible();
 });
 
 test("closed registration shows the message and blocks sign-up", async ({ page }) => {
