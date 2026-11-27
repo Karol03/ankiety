@@ -1,0 +1,38 @@
+from __future__ import annotations
+
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.auth.service import hash_password
+from app.db import connection
+from app.main import app
+
+
+@pytest.fixture()
+def client(tmp_path, monkeypatch):
+    monkeypatch.setattr(connection, "DB_PATH", tmp_path / "test.sqlite3")
+    connection.initialize_database()
+    with connection.transaction(immediate=True) as db:
+        db.execute(
+            """INSERT INTO accounts (id, identifier, password_hash, role, created_at)
+               VALUES (?, ?, ?, 'administrator', datetime('now'))""",
+            (str(uuid.uuid4()), "admin@test.local", hash_password("Password123!")),
+        )
+        db.execute(
+            """INSERT INTO survey_pages (id, position, title, revision) VALUES
+               ('page-1', 1, 'First', 1), ('page-2', 2, 'Second', 1)"""
+        )
+        db.execute(
+            """INSERT INTO survey_questions
+               (id, page_id, position, prompt, response_format, required, revision)
+               VALUES ('question-1', 'page-1', 1, 'Name', '{"kind":"text"}', 1, 1)"""
+        )
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def auth_headers(client: TestClient) -> dict[str, str]:
+    token = client.get("/api/auth/csrf").json()["csrf_token"]
+    return {"X-CSRF-Token": token}

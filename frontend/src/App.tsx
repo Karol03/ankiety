@@ -1,0 +1,31 @@
+import { useEffect, useState } from "react";
+import AppShell from "./components/AppShell";
+import MobileOnlyGuard from "./components/MobileOnlyGuard";
+import LoginPage from "./pages/auth/LoginPage";
+import RegisterPage from "./pages/auth/RegisterPage";
+import SurveyPage from "./pages/survey/SurveyPage";
+import AdminQuestionsPage from "./pages/admin/AdminQuestionsPage";
+import { ensureAuthCsrf, login, logout, me, register } from "./services/authClient";
+import type { Account, Progress } from "./types/api";
+
+export default function App() {
+  const [account, setAccount] = useState<Account | null>(null);
+  const [next, setNext] = useState<Progress | null>(null);
+  const [registering, setRegistering] = useState(false);
+  const [admin, setAdmin] = useState(false);
+
+  useEffect(() => {
+    ensureAuthCsrf().then(() => me()).then((state) => { setAccount(state.account); setNext(state.next); }).catch(() => undefined);
+  }, []);
+  async function signIn(identifier: string, password: string) {
+    const state = await login(identifier, password); setAccount(state.account); setNext(state.next);
+  }
+  async function signUp(identifier: string, password: string) {
+    await register(identifier, password); await signIn(identifier, password);
+  }
+  async function signOut() { await logout(); setAccount(null); setNext(null); }
+  if (!account) return <MobileOnlyGuard>{registering ? <RegisterPage onRegister={signUp} onBack={() => setRegistering(false)} /> : <LoginPage onLogin={signIn} onRegister={() => setRegistering(true)} />}</MobileOnlyGuard>;
+  return <AppShell account={account} onLogout={signOut}>
+    {account.role === "administrator" ? <><button onClick={() => setAdmin(!admin)}>{admin ? "Survey" : "Admin"}</button>{admin ? <AdminQuestionsPage /> : <SurveyPage initial={next!} />}</> : <MobileOnlyGuard><SurveyPage initial={next!} /></MobileOnlyGuard>}
+  </AppShell>;
+}

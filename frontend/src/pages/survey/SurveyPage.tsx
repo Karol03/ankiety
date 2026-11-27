@@ -1,0 +1,57 @@
+import { useEffect, useState } from "react";
+import QuestionField from "../../components/survey/QuestionField";
+import SurveyStatus from "../../components/survey/SurveyStatus";
+import { getPage, progress, submitPage } from "../../services/surveyClient";
+import type { Progress, SurveyPage as Page } from "../../types/api";
+import { isMissing } from "../../components/survey/responseFormats";
+
+export default function SurveyPage({ initial }: { initial: Progress }) {
+  const [destination, setDestination] = useState(initial);
+  const [page, setPage] = useState<Page | null>(null);
+  const [answers, setAnswers] = useState<Record<string, unknown>>({});
+  const [error, setError] = useState("");
+  const [locked, setLocked] = useState(false);
+
+  useEffect(() => {
+    if (destination.page_id) getPage(destination.page_id).then(setPage).catch((e) => setError(e.message));
+  }, [destination.page_id]);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!page || locked) return;
+    setError("");
+    try {
+      const requiredMissing = page.questions.find((q) => q.required && isMissing(answers[q.id]));
+      if (requiredMissing) throw new Error(`Response required for: ${requiredMissing.prompt}`);
+      setLocked(true);
+      const result = await submitPage(page.id, page.revision, answers);
+      setDestination(
+        result.next.kind === "completed"
+          ? { status: "completed", total_pages: destination.total_pages }
+          : { ...destination, status: "in_progress", page_id: result.next.page_id ?? undefined },
+      );
+      setAnswers({});
+      setPage(null);
+      setLocked(false);
+    } catch (e) {
+      setLocked(false);
+      setError((e as Error).message);
+    }
+  }
+
+  if (destination.status === "completed") return <main className="card"><h1>Complete</h1><SurveyStatus message="Your survey is complete." /></main>;
+  if (!page) return <main className="card">{error ? <p className="error">{error}</p> : "Loading survey…"}</main>;
+  return (
+    <main className="card">
+      <p>Page {page.position} of {destination.total_pages}</p>
+      <h1>{page.title}</h1>
+      <form noValidate onSubmit={submit}>
+        {page.questions.map((question) => (
+          <QuestionField key={question.id} question={question} value={answers[question.id]} onChange={(value) => setAnswers({ ...answers, [question.id]: value })} />
+        ))}
+        <button disabled={locked} type="submit">{locked ? "Saving…" : "Submit and continue"}</button>
+      </form>
+      {error && <p className="error">{error}</p>}
+    </main>
+  );
+}

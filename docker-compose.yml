@@ -1,0 +1,58 @@
+services:
+  app:
+    env_file:
+      - deployment/.env
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: survey-collection:local
+    restart: unless-stopped
+    init: true
+    expose:
+      - "8000"
+    environment:
+      SURVEY_DB_PATH: /data/survey.sqlite3
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:-28800}
+    volumes:
+      - survey_data:/data
+    networks:
+      - private
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+  cloudflared:
+    env_file:
+      - deployment/.env
+    image: cloudflare/cloudflared:2025.11.1
+    restart: unless-stopped
+    profiles:
+      - tunnel
+    command: ["tunnel", "--no-autoupdate", "run", "--token", "${CLOUDFLARE_TUNNEL_TOKEN:-}"]
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - private
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  survey_data:
+    name: survey_collection_data
+
+networks:
+  private:
+    name: survey_collection_private

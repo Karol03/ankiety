@@ -1,0 +1,28 @@
+import { api } from "./apiClient";
+import type { AuthState, Account } from "../types/api";
+
+export function ensureAuthCsrf() {
+  return api<{ csrf_token: string }>("/auth/csrf");
+}
+
+export function register(identifier: string, password: string) {
+  return ensureAuthCsrf().then(() => api<Account>("/auth/register", {
+    method: "POST",
+    body: JSON.stringify({ identifier, password }),
+  }));
+}
+
+export function login(identifier: string, password: string) {
+  return ensureAuthCsrf().then(() => api<AuthState>("/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ identifier, password }),
+  }));
+}
+
+export function me() {
+  return api<AuthState>("/auth/me");
+}
+
+export function logout() {
+  return api<void>("/auth/logout", { method: "POST" });
+}
