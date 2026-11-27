@@ -1,4 +1,4 @@
-﻿import { test, expect } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 
 test("participant cannot see administrator controls before authentication", async ({ page }) => {
   await page.goto("/");
@@ -226,9 +226,6 @@ test("administrator can disable and enable registration", async ({ page }) => {
     json: { account: { id: "a1", identifier: "admin@example.test", role: "administrator" }, next: { status: "completed", total_pages: 1 } },
   }));
   await page.route("**/api/admin/participants", async (route) => route.fulfill({ json: { participants: [] } }));
-  await page.route("**/api/admin/statistics/configuration", async (route) => route.fulfill({
-    json: { id: "", event_key: "current", selected_question_ids: [], compilation_rules: {}, updated_at: "", revision: 0 },
-  }));
   await page.route("**/api/admin/registration", async (route) => {
     if (route.request().method() === "PUT") {
       const body = route.request().postDataJSON();

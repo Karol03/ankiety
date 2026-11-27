@@ -1,13 +1,12 @@
-﻿import { test, expect } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 
 async function mockAdmin(page: import("@playwright/test").Page) {
   await page.route("**/api/auth/csrf", (route) => route.fulfill({ json: { csrf_token: "csrf" } }));
   await page.route("**/api/auth/me", (route) => route.fulfill({
     json: { account: { id: "admin", identifier: "admin@centrum-koordynacji.pl", role: "administrator" }, next: { status: "completed", total_pages: 1 } },
   }));
-  await page.route("**/api/admin/statistics/configuration", (route) => route.fulfill({
-    json: { id: "config", event_key: "current", selected_question_ids: ["q1"], compilation_rules: {}, revision: 1, updated_at: "now" },
-  }));
+  // The page recalculates on open; failing that it shows the saved snapshot.
+  await page.route("**/api/admin/statistics/refresh", (route) => route.fulfill({ status: 503, json: { detail: "busy" } }));
   await page.route("**/api/admin/statistics", (route) => route.fulfill({
     json: { id: "snapshot", state: "ready", dataset_as_of: "now", extracted_at: "now", headline: { event_context: "Current event", invited_count: 2, submission_count: 2, completed_count: 1, incomplete_count: 1, completion_rate: 0.5 }, question_summaries: [{ question_id: "q1", question_revision: 1, prompt: "Would you attend?", kind: "choice", response_count: 2, missing_count: 0, distribution: { Yes: 1, No: 1 } }] },
   }));
@@ -72,4 +71,41 @@ test("administrator sees units and per-unit split in statistics", async ({ page 
   await expect(page.getByText(/Średnia 70\.00 kg/)).toBeVisible();
   await expect(page.getByText(/seconds: 1 odpowiedzi/)).toBeVisible();
   await expect(page.getByText(/minutes: 1 odpowiedzi/)).toBeVisible();
+});
+
+test("administrator sees per-question statistics by question type", async ({ page }) => {
+  await mockAdmin(page);
+  await page.unroute("**/api/admin/statistics");
+  const options = Object.fromEntries(Array.from({ length: 14 }, (_, i) => [`Opcja ${i + 1}`, 14 - i]));
+  const texts = Array.from({ length: 12 }, (_, i) => `Odpowiedź ${i + 1}`);
+  await page.route("**/api/admin/statistics", (route) => route.fulfill({
+    json: {
+      id: "snapshot", state: "ready", dataset_as_of: "now", extracted_at: "now",
+      headline: { event_context: "Current event", invited_count: 3, submission_count: 3, completed_count: 3, incomplete_count: 0, completion_rate: 1 },
+      question_summaries: [
+        { question_id: "s", question_revision: 1, prompt: "Ocena", kind: "scale", response_count: 3, missing_count: 0, distribution: { "1": 0, "2": 1, "3": 2 } },
+        { question_id: "l", question_revision: 1, prompt: "Utwór", kind: "list-choose", response_count: 105, missing_count: 0, distribution: options },
+        { question_id: "n", question_revision: 1, prompt: "Waga", kind: "number", response_count: 2, missing_count: 1, unit: "kg", values: [{ value: 70, unit: "kg" }, { value: 82.5, unit: "kg" }], numeric: { count: 2, minimum: 70, maximum: 82.5, average: 76.25 } },
+        { question_id: "t", question_revision: 1, prompt: "Uwagi", kind: "text", response_count: 12, missing_count: 0, responses: texts },
+      ],
+    },
+  }));
+  await page.goto("/panel");
+  await page.getByRole("button", { name: "Statystyki" }).click();
+
+  await expect(page.getByRole("img", { name: "Ocena: 1 – 0, 2 – 1, 3 – 2" })).toBeVisible();
+
+  const listTable = page.locator(".stats-question", { hasText: "Utwór" }).locator("tbody tr");
+  await expect(listTable).toHaveCount(10);
+  await page.locator(".stats-question", { hasText: "Utwór" }).getByRole("button", { name: "Pokaż wszystkie (14)" }).click();
+  await expect(listTable).toHaveCount(14);
+  await page.locator(".stats-question", { hasText: "Utwór" }).getByRole("button", { name: "Zwiń" }).click();
+  await expect(listTable).toHaveCount(10);
+
+  await expect(page.getByRole("list", { name: "Wpisane liczby" }).getByRole("listitem")).toHaveText(["70 kg", "82.5 kg"]);
+
+  const textItems = page.locator(".stats-text-list li");
+  await expect(textItems).toHaveCount(10);
+  await page.locator(".stats-question", { hasText: "Uwagi" }).getByRole("button", { name: "Pokaż wszystkie (12)" }).click();
+  await expect(textItems).toHaveCount(12);
 });

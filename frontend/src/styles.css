@@ -855,3 +855,195 @@ textarea.control {
 .script-run-error {
   color: var(--danger);
 }
+
+/* Admin: statistics per question */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.stats-headline {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.stats-questions {
+  display: grid;
+  gap: 18px;
+  margin-top: 28px;
+}
+
+.stats-question {
+  padding: 24px;
+  border: 1px solid var(--stone);
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.stats-question-header {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.stats-question-number {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid var(--brass);
+  border-radius: 50%;
+  color: var(--forest);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-question-header .eyebrow {
+  margin: 0;
+}
+
+.stats-question-header h3 {
+  margin: 4px 0;
+  color: var(--forest);
+  overflow-wrap: anywhere;
+}
+
+.stats-question-meta,
+.stats-aggregate {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.stats-aggregate {
+  margin-top: 10px;
+}
+
+.frequency-chart {
+  margin: 0;
+  overflow-x: auto;
+}
+
+.frequency-chart-plot,
+.frequency-chart-labels {
+  display: grid;
+  gap: 2px;
+  min-width: fit-content;
+}
+
+.frequency-chart-plot {
+  height: 200px;
+  padding-top: 22px;
+  border-bottom: 1px solid var(--muted);
+  background-image: linear-gradient(to top, var(--stone) 1px, transparent 1px);
+  background-size: 100% 25%;
+}
+
+.frequency-chart-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  cursor: default;
+}
+
+.frequency-chart-value {
+  margin-bottom: 4px;
+  color: var(--charcoal);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.frequency-chart-bar {
+  display: block;
+  width: min(24px, 70%);
+  min-height: 0;
+  border-radius: 4px 4px 0 0;
+  background: #2a8a5c;
+  transition: background-color 120ms ease;
+}
+
+.frequency-chart-column:hover .frequency-chart-bar {
+  background: #1f6e48;
+}
+
+.frequency-chart-labels span {
+  padding-top: 6px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.stats-table th {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--stone);
+  color: var(--forest);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.stats-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--stone);
+  overflow-wrap: anywhere;
+}
+
+.stats-table .stats-table-count {
+  width: 150px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-text-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats-text-list li {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--stone);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.stats-number-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats-number-list li {
+  padding: 4px 10px;
+  border: 1px solid var(--stone);
+  background: var(--ivory);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-toggle {
+  margin-top: 12px;
+}

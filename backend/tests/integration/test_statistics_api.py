@@ -8,19 +8,13 @@ from app.db import connection
 from app.services import statistics_service
 
 
-def test_admin_can_configure_and_refresh_statistics(client):
+def test_admin_can_refresh_statistics(client):
     login = client.post(
         "/api/auth/login",
         json={"identifier": "admin@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     )
     csrf = login.cookies.get("survey_csrf")
-    configuration = client.put(
-        "/api/admin/statistics/configuration",
-        headers={"X-CSRF-Token": csrf},
-        json={"selected_question_ids": ["question-1"], "compilation_rules": {}},
-    )
-    assert configuration.status_code == 200
     refreshed = client.post("/api/admin/statistics/refresh", headers={"X-CSRF-Token": csrf})
     assert refreshed.status_code == 200
     assert refreshed.json()["state"] == "empty"
@@ -83,11 +77,6 @@ def test_statistics_aggregate_incomplete_and_revisioned_responses(client):
         headers=auth_headers(client),
     )
     csrf = login.cookies.get("survey_csrf")
-    client.put(
-        "/api/admin/statistics/configuration",
-        headers={"X-CSRF-Token": csrf},
-        json={"selected_question_ids": ["question-1"], "compilation_rules": {}},
-    )
     result = client.post("/api/admin/statistics/refresh", headers={"X-CSRF-Token": csrf}).json()
     assert result["headline"]["submission_count"] == 1
     assert result["headline"]["completed_count"] == 0
@@ -145,11 +134,6 @@ def test_statistics_aggregate_all_response_kinds_and_zero_counts(client):
         headers=auth_headers(client),
     )
     csrf = login.cookies.get("survey_csrf")
-    client.put(
-        "/api/admin/statistics/configuration",
-        headers={"X-CSRF-Token": csrf},
-        json={"selected_question_ids": ["choice-q", "number-q", "scale-q"], "compilation_rules": {}},
-    )
     result = client.post("/api/admin/statistics/refresh", headers={"X-CSRF-Token": csrf}).json()
     summaries = {item["question_id"]: item for item in result["question_summaries"]}
     assert summaries["choice-q"]["distribution"] == {"Yes": 1, "No": 0, "Maybe": 0}
@@ -189,11 +173,6 @@ def test_statistics_numeric_single_and_multi_unit(client):
         json={"identifier": "admin@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     ).cookies.get("survey_csrf")
-    client.put(
-        "/api/admin/statistics/configuration",
-        headers={"X-CSRF-Token": csrf},
-        json={"selected_question_ids": ["kg-q", "time-q"], "compilation_rules": {}},
-    )
     result = client.post("/api/admin/statistics/refresh", headers={"X-CSRF-Token": csrf}).json()
     summaries = {item["question_id"]: item for item in result["question_summaries"]}
     assert summaries["kg-q"]["unit"] == "kg" and summaries["kg-q"]["numeric"]["average"] == 70
@@ -230,3 +209,16 @@ def test_statistics_endpoint_returns_unavailable_when_database_is_unavailable(cl
     response = client.get("/api/admin/statistics")
     assert response.status_code == 200
     assert response.json()["state"] == "unavailable"
+
+
+def test_refresh_summarizes_every_question_without_configuration(client):
+    from conftest import auth_headers as _auth
+
+    login = client.post(
+        "/api/auth/login",
+        json={"identifier": "admin@test.local", "password": "Correct-Horse-Battery-9"},
+        headers=_auth(client),
+    )
+    refreshed = client.post("/api/admin/statistics/refresh", headers={"X-CSRF-Token": login.cookies.get("survey_csrf")})
+    assert refreshed.status_code == 200
+    assert [s["question_id"] for s in refreshed.json()["question_summaries"]] == ["question-1"]

@@ -78,8 +78,6 @@ _TRANSLATIONS = {
     "Response is not one of the configured choices": "Odpowiedź nie jest jedną ze skonfigurowanych opcji",
     "Response must be a whole number on the configured scale": "Odpowiedź musi być liczbą całkowitą na skonfigurowanej skali",
     "Response is outside the configured scale": "Odpowiedź jest poza skonfigurowaną skalą",
-    "Statistics configuration contains an unknown question": "Konfiguracja statystyk zawiera nieznane pytanie",
-    "Statistics configuration changed; reload before saving": "Konfiguracja statystyk zmieniła się. Odśwież ją przed zapisaniem",
     "Statistics snapshot does not exist": "Migawka statystyk nie istnieje",
 }
 

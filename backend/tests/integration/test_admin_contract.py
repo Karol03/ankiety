@@ -182,11 +182,6 @@ def _create_text_question(client, headers, prompt="Do usunięcia"):
 def test_admin_can_delete_question(client):
     headers = _admin_csrf(client)
     question_id = _create_text_question(client, headers)
-    client.put(
-        "/api/admin/statistics/configuration",
-        headers=headers,
-        json={"selected_question_ids": [question_id], "compilation_rules": {}},
-    )
     from app.db import connection
 
     with connection.get_connection() as db:
@@ -196,7 +191,6 @@ def test_admin_can_delete_question(client):
     assert deleted.status_code == 204
 
     assert question_id not in [q["id"] for q in client.get("/api/admin/questions").json()]
-    assert client.get("/api/admin/statistics/configuration").json()["selected_question_ids"] == []
     with connection.get_connection() as db:
         row = db.execute("SELECT active FROM survey_questions WHERE id = ?", (question_id,)).fetchone()
         assert row["active"] == 0  # kept for collected answers

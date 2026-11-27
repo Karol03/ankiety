@@ -6,22 +6,8 @@ import type {
   PresentationResult,
   RegistrationAdminState,
   RegistrationUpdate,
-  StatisticsConfiguration,
   StatisticsSnapshot,
 } from "../types/api";
-
-export function getStatisticsConfiguration() {
-  return api<StatisticsConfiguration>("/admin/statistics/configuration");
-}
-
-export function saveStatisticsConfiguration(
-  configuration: Pick<StatisticsConfiguration, "selected_question_ids" | "compilation_rules" | "revision">,
-) {
-  return api<StatisticsConfiguration>("/admin/statistics/configuration", {
-    method: "PUT",
-    body: JSON.stringify(configuration),
-  });
-}
 
 export function getStatistics() {
   return api<StatisticsSnapshot>("/admin/statistics");

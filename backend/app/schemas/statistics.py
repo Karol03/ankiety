@@ -5,19 +5,6 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 
-class StatisticsConfigurationRequest(BaseModel):
-    selected_question_ids: list[str] = Field(default_factory=list)
-    compilation_rules: dict[str, Any] = Field(default_factory=dict)
-    revision: int | None = Field(default=None, ge=1)
-
-
-class StatisticsConfigurationResponse(StatisticsConfigurationRequest):
-    id: str
-    event_key: str
-    revision: int
-    updated_at: str
-
-
 class StatisticsSnapshotResponse(BaseModel):
     id: str | None
     state: Literal["ready", "empty", "unavailable", "failed"]

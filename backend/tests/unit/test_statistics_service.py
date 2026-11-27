@@ -28,12 +28,27 @@ def test_summarize_question_preserves_zero_count_choice_options_and_missing_valu
     assert summary["question_revision"] == 2
 
 
-def test_summarize_question_preserves_zero_count_list_choose_options():
+def test_summarize_list_choose_keeps_only_picked_options_most_picked_first():
     summary = _summarize_question(
-        "list", "Preference", 1, {"kind": "list-choose", "options": ["Alpha", "Beta"]}, ["Beta"], 2
+        "list", "Preference", 1, {"kind": "list-choose", "options": ["Alpha", "Beta", "Gamma"]},
+        ["Beta", "Gamma", "Gamma", None], 4,
     )
-    assert summary["distribution"] == {"Alpha": 0, "Beta": 1}
+    assert list(summary["distribution"].items()) == [("Gamma", 2), ("Beta", 1)]
+    assert summary["response_count"] == 3
     assert summary["missing_count"] == 1
+
+
+def test_summarize_number_and_text_list_every_answer():
+    number = _summarize_question(
+        "n", "Time", 1, {"kind": "number", "units": ["s", "min"], "unit": "s"},
+        [{"value": 30, "unit": "s"}, {"value": 2, "unit": "min"}, None], 3,
+    )
+    assert number["values"] == [{"value": 30, "unit": "s"}, {"value": 2, "unit": "min"}]
+    single = _summarize_question("w", "Weight", 1, {"kind": "number", "unit": "kg"}, [70, 82.5], 2)
+    assert single["values"] == [{"value": 70, "unit": "kg"}, {"value": 82.5, "unit": "kg"}]
+    text = _summarize_question("t", "Name", 1, {"kind": "text", "max_length": 100}, ["Ala", "", None, "Ola"], 4)
+    assert text["responses"] == ["Ala", "Ola"]
+    assert text["response_count"] == 2
 
 
 def test_summarize_question_calculates_scale_numeric_and_text_values():

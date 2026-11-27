@@ -18,43 +18,18 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-def get_configuration() -> dict[str, Any]:
+def _configuration_id() -> str:
+    """Snapshots reference a statistics configuration row; make sure it exists.
+
+    Statistics always cover every active question, so the row carries no
+    settings of its own any more.
+    """
     row = statistics_repository.get_configuration(EVENT_KEY)
-    if not row:
-        return {
-            "id": "",
-            "event_key": EVENT_KEY,
-            "selected_question_ids": [],
-            "compilation_rules": {},
-            "updated_at": "",
-            "revision": 0,
-        }
-    return {
-        "id": row.id,
-        "event_key": row.event_key,
-        "selected_question_ids": row.selected_question_ids,
-        "compilation_rules": row.compilation_rules,
-        "updated_at": row.updated_at,
-        "revision": row.revision,
-    }
-
-
-def save_configuration(data: dict[str, Any]) -> dict[str, Any]:
-    selected = list(dict.fromkeys(data.get("selected_question_ids", [])))
-    count = statistics_repository.validate_question_ids(selected)
-    if count != len(selected):
-        raise ValueError("Statistics configuration contains an unknown question")
-    current = statistics_repository.get_configuration_revision(EVENT_KEY)
-    expected = data.get("revision")
-    if current and expected is not None and current.revision != expected:
-        raise ValueError("Statistics configuration changed; reload before saving")
-    now = _now()
-    configuration_id = current.id if current else str(uuid.uuid4())
-    revision = (current.revision + 1) if current else 1
-    statistics_repository.upsert_configuration(
-        configuration_id, EVENT_KEY, selected, data.get("compilation_rules", {}), now, revision
-    )
-    return get_configuration()
+    if row:
+        return row.id
+    configuration_id = str(uuid.uuid4())
+    statistics_repository.upsert_configuration(configuration_id, EVENT_KEY, [], {}, _now(), 1)
+    return configuration_id
 
 
 def _empty_snapshot() -> dict[str, Any]:
@@ -79,6 +54,24 @@ def _unavailable_snapshot() -> dict[str, Any]:
     }
 
 
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _is_answered(value: Any) -> bool:
+    return value is not None and not (isinstance(value, str) and not value.strip())
+
+
+def _count(values: list[Any], labels: list[Any]) -> dict[str, int]:
+    """Frequency per label, in label order, followed by any other answered
+    value (e.g. an option removed after people had already chosen it)."""
+    counts: dict[str, int] = {str(label): 0 for label in labels}
+    for value in values:
+        key = str(value)
+        counts[key] = counts.get(key, 0) + 1
+    return counts
+
+
 def _summarize_question(
     question_id: str,
     prompt: str,
@@ -88,6 +81,7 @@ def _summarize_question(
     submission_count: int,
 ) -> dict[str, Any]:
     kind = response_format["kind"]
+    values = [value for value in values if _is_answered(value)]
     summary: dict[str, Any] = {
         "question_id": question_id,
         "question_revision": revision,
@@ -96,16 +90,14 @@ def _summarize_question(
         "response_count": len(values),
         "missing_count": max(0, submission_count - len(values)),
     }
-    if kind in {"choice", "list-choose"}:
-        summary["distribution"] = {
-            option: sum(value == option for value in values)
-            for option in response_format["options"]
-        }
+    if kind == "choice":
+        summary["distribution"] = _count(values, response_format["options"])
     elif kind == "scale":
-        summary["distribution"] = {
-            str(option): sum(value == option for value in values)
-            for option in range(response_format["min"], response_format["max"] + 1)
-        }
+        summary["distribution"] = _count(values, list(range(response_format["min"], response_format["max"] + 1)))
+    elif kind == "list-choose":
+        # Only options picked at least once, most picked first.
+        counts = _count(values, [])
+        summary["distribution"] = dict(sorted(counts.items(), key=lambda item: (-item[1], item[0].casefold())))
     elif kind == "number":
         def aggregate(numbers: list[float]) -> dict[str, Any]:
             return {
@@ -115,32 +107,28 @@ def _summarize_question(
                 "average": sum(numbers) / len(numbers) if numbers else None,
             }
 
-        def is_number(value: Any) -> bool:
-            return isinstance(value, (int, float)) and not isinstance(value, bool)
-
         units = response_format.get("units") or []
+        entries: list[dict[str, Any]] = []
+        for value in values:
+            if isinstance(value, dict) and _is_number(value.get("value")):
+                entries.append({"value": value["value"], "unit": value.get("unit")})
+            elif _is_number(value):
+                entries.append({"value": value, "unit": response_format.get("unit")})
+        summary["values"] = entries
         if len(units) >= 2:
             summary["units"] = units
             summary["by_unit"] = {
-                unit: aggregate(
-                    [
-                        float(value["value"])
-                        for value in values
-                        if isinstance(value, dict)
-                        and value.get("unit") == unit
-                        and is_number(value.get("value"))
-                    ]
-                )
+                unit: aggregate([float(e["value"]) for e in entries if e["unit"] == unit])
                 for unit in units
             }
         else:
             summary["unit"] = response_format.get("unit")
-            summary["numeric"] = aggregate(
-                [float(value) for value in values if is_number(value)]
-            )
+            summary["numeric"] = aggregate([float(e["value"]) for e in entries])
     elif kind == "text":
+        responses = [value for value in values if isinstance(value, str)]
+        summary["responses"] = responses
         summary["text"] = {
-            "count": len(values),
+            "count": len(responses),
             "max_length": response_format.get("max_length", 2000),
         }
     return summary
@@ -148,12 +136,9 @@ def _summarize_question(
 
 def calculate_snapshot() -> dict[str, Any]:
     try:
-        configuration = get_configuration()
+        configuration_id = _configuration_id()
     except sqlite3.Error:
         return _unavailable_snapshot()
-    question_ids = configuration["selected_question_ids"]
-    if not question_ids:
-        return _empty_snapshot()
     now = _now()
     try:
         with get_connection() as db:
@@ -172,56 +157,45 @@ def calculate_snapshot() -> dict[str, Any]:
             ).fetchall()
             submission_count = len(submission_rows)
             completed_count = sum(row["pages"] >= page_count for row in submission_rows) if page_count else 0
-            question_placeholders = ",".join("?" for _ in question_ids)
+            # Every active question, in the order participants see them.
             questions = db.execute(
-                f"""SELECT id, prompt, response_format, revision
-                    FROM survey_questions WHERE active = 1 AND id IN ({question_placeholders})
-                    ORDER BY position""",
-                question_ids,
+                """SELECT q.id, q.prompt, q.response_format, q.revision
+                   FROM survey_questions q JOIN survey_pages p ON p.id = q.page_id
+                   WHERE q.active = 1
+                   ORDER BY p.position, q.position"""
             ).fetchall()
             response_rows = db.execute(
-                f"""SELECT rs.question_id, rs.question_revision, rs.response_value
-                           , rs.prompt_snapshot
-                    FROM response_snapshots rs
-                    JOIN page_submissions ps ON ps.id = rs.submission_id
-                    JOIN accounts a ON a.id = ps.participant_id
-                    WHERE a.role = 'participant' AND a.disabled_at IS NULL
-                      AND rs.question_id IN ({question_placeholders})""",
-                question_ids,
+                """SELECT rs.question_id, rs.response_value, ps.submitted_at
+                   FROM response_snapshots rs
+                   JOIN page_submissions ps ON ps.id = rs.submission_id
+                   JOIN accounts a ON a.id = ps.participant_id
+                   JOIN survey_questions q ON q.id = rs.question_id
+                   WHERE a.role = 'participant' AND a.disabled_at IS NULL AND q.active = 1
+                   ORDER BY ps.submitted_at"""
             ).fetchall()
     except sqlite3.Error:
         return _unavailable_snapshot()
 
-    by_question: dict[str, dict[int, dict[str, Any]]] = {
-        question["id"]: {
-            question["revision"]: {"prompt": question["prompt"], "values": []}
-        }
-        for question in questions
-    }
+    # One summary per question: answers given to earlier revisions are counted
+    # together with the current one, under the current prompt and format.
+    values_by_question: dict[str, list[Any]] = {question["id"]: [] for question in questions}
     for row in response_rows:
         try:
-            revisions = by_question.setdefault(row["question_id"], {})
-            revision = row["question_revision"]
-            revisions.setdefault(revision, {"prompt": row["prompt_snapshot"], "values": []})
-            revisions[revision]["values"].append(json.loads(row["response_value"]))
+            values_by_question.setdefault(row["question_id"], []).append(json.loads(row["response_value"]))
         except (TypeError, json.JSONDecodeError):
             continue
 
-    summaries: list[dict[str, Any]] = []
-    for question in questions:
-        response_format = json.loads(question["response_format"])
-        for revision, revision_data in sorted(by_question[question["id"]].items()):
-            values = revision_data["values"]
-            summaries.append(
-                _summarize_question(
-                    question["id"],
-                    revision_data["prompt"],
-                    revision,
-                    response_format,
-                    values,
-                    submission_count,
-                )
-            )
+    summaries = [
+        _summarize_question(
+            question["id"],
+            question["prompt"],
+            question["revision"],
+            json.loads(question["response_format"]),
+            values_by_question[question["id"]],
+            submission_count,
+        )
+        for question in questions
+    ]
 
     state = "ready" if submission_count else "empty"
     headline = {
@@ -243,7 +217,7 @@ def calculate_snapshot() -> dict[str, Any]:
             headline=headline,
             question_summaries=summaries,
         ),
-        configuration["id"],
+        configuration_id,
     )
     return {
         "id": snapshot_id,

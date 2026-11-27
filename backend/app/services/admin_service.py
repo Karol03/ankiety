@@ -158,16 +158,3 @@ def delete_question(question_id: str) -> None:
         db.execute("UPDATE survey_questions SET active = 0 WHERE id = ?", (question_id,))
         # Participants with this page open must reload before submitting.
         db.execute("UPDATE survey_pages SET revision = revision + 1 WHERE id = ?", (current["page_id"],))
-        # Drop the question from the statistics selection, otherwise the next
-        # configuration save would fail with "unknown question".
-        for row in db.execute(
-            "SELECT id, selected_question_ids FROM statistics_configurations"
-        ).fetchall():
-            selected = json.loads(row["selected_question_ids"])
-            if question_id in selected:
-                db.execute(
-                    """UPDATE statistics_configurations
-                       SET selected_question_ids = ?, revision = revision + 1
-                       WHERE id = ?""",
-                    (json.dumps([qid for qid in selected if qid != question_id]), row["id"]),
-                )

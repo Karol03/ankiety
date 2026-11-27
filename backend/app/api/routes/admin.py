@@ -13,8 +13,6 @@ from app.schemas.participants import (
 from app.schemas.registration import AdminRegistrationResponse, RegistrationUpdateRequest
 from app.schemas.statistics import (
     PresentationResponse,
-    StatisticsConfigurationRequest,
-    StatisticsConfigurationResponse,
     StatisticsSnapshotResponse,
 )
 from app.schemas.survey import AdminPageResponse
@@ -35,9 +33,7 @@ from app.services.participant_service import (
 from app.services.presentation_service import create_presentation, get_presentation
 from app.services.statistics_service import (
     calculate_snapshot,
-    get_configuration,
     latest_snapshot,
-    save_configuration,
 )
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -131,24 +127,6 @@ def delete_question_route(question_id: str, session: dict = Depends(current_sess
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return Response(status_code=status.HTTP_204_NO_CONTENT)
-
-
-@router.get("/statistics/configuration", response_model=StatisticsConfigurationResponse)
-def statistics_configuration(session: dict = Depends(current_session)) -> dict:
-    require_admin(session)
-    return get_configuration()
-
-
-@router.put("/statistics/configuration", response_model=StatisticsConfigurationResponse)
-def update_statistics_configuration(
-    data: StatisticsConfigurationRequest, session: dict = Depends(current_session)
-) -> dict:
-    require_admin(session)
-    require_csrf(session)
-    try:
-        return save_configuration(data.model_dump())
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/statistics", response_model=StatisticsSnapshotResponse)

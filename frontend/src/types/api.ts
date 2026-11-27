@@ -34,15 +34,6 @@ export type AdminResponseFormat =
   | { kind: "choice"; options: string[] }
   | { kind: "list-choose"; options: string[] };
 
-export type StatisticsConfiguration = {
-  id: string;
-  event_key: string;
-  selected_question_ids: string[];
-  compilation_rules: Record<string, unknown>;
-  revision: number;
-  updated_at: string;
-};
-
 export type StatisticsSnapshot = {
   id: string | null;
   state: "ready" | "empty" | "unavailable" | "failed";
@@ -57,20 +48,24 @@ export type StatisticsSnapshot = {
     refresh_context?: string;
     event_context?: string;
   };
-  question_summaries: Array<{
-    question_id: string;
-    question_revision: number;
-    prompt: string;
-    kind: string;
-    response_count: number;
-    missing_count: number;
-    distribution?: Record<string, number>;
-    numeric?: { count: number; minimum: number | null; maximum: number | null; average: number | null };
-    text?: { count: number; max_length: number };
-    unit?: string | null;
-    units?: string[];
-    by_unit?: Record<string, { count: number; minimum: number | null; maximum: number | null; average: number | null }>;
-  }>;
+  question_summaries: QuestionSummary[];
+};
+
+export type QuestionSummary = {
+  question_id: string;
+  question_revision: number;
+  prompt: string;
+  kind: string;
+  response_count: number;
+  missing_count: number;
+  distribution?: Record<string, number>;
+  numeric?: { count: number; minimum: number | null; maximum: number | null; average: number | null };
+  text?: { count: number; max_length: number };
+  responses?: string[];
+  values?: Array<{ value: number; unit: string | null }>;
+  unit?: string | null;
+  units?: string[];
+  by_unit?: Record<string, { count: number; minimum: number | null; maximum: number | null; average: number | null }>;
 };
 
 export type PresentationResult = {

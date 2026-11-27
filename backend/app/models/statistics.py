@@ -15,12 +15,6 @@ class StatisticsConfiguration:
 
 
 @dataclass(frozen=True)
-class StatisticsConfigurationRevision:
-    id: str
-    revision: int
-
-
-@dataclass(frozen=True)
 class StatisticsSnapshot:
     id: str
     state: str

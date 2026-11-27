@@ -7,7 +7,6 @@ from typing import Any
 from app.db.connection import get_connection, transaction
 from app.models.statistics import (
     StatisticsConfiguration,
-    StatisticsConfigurationRevision,
     StatisticsSnapshot,
 )
 
@@ -29,27 +28,6 @@ def get_configuration(event_key: str) -> StatisticsConfiguration | None:
         updated_at=row["updated_at"],
         revision=row["revision"],
     )
-
-
-def get_configuration_revision(event_key: str) -> StatisticsConfigurationRevision | None:
-    with get_connection() as db:
-        row = db.execute(
-            "SELECT id, revision FROM statistics_configurations WHERE event_key = ?",
-            (event_key,),
-        ).fetchone()
-    if not row:
-        return None
-    return StatisticsConfigurationRevision(id=row["id"], revision=row["revision"])
-
-
-def validate_question_ids(question_ids: list[str]) -> int:
-    placeholders = ",".join("?" for _ in question_ids) or "NULL"
-    with get_connection() as db:
-        return db.execute(
-            f"SELECT COUNT(*) AS count FROM survey_questions "
-            f"WHERE active = 1 AND id IN ({placeholders})",
-            question_ids,
-        ).fetchone()["count"]
 
 
 def upsert_configuration(
