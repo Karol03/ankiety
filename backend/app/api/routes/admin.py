@@ -28,6 +28,7 @@ from app.services.admin_service import (
 from app.services.participant_service import (
     ParticipantDataUnavailableError,
     get_profile,
+    clear_participant_answers,
     list_participants,
     remove_participant,
 )
@@ -66,6 +67,28 @@ def remove_participant_route(participant_id: str, session: dict = Depends(curren
     require_csrf(session)
     try:
         return remove_participant(participant_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.delete("/participants/{participant_id}/responses")
+def clear_participant_answers_route(participant_id: str, session: dict = Depends(current_session)) -> dict:
+    require_admin(session)
+    require_csrf(session)
+    try:
+        return clear_participant_answers(participant_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.delete("/participants/{participant_id}/responses/{question_id}")
+def clear_participant_answer_route(
+    participant_id: str, question_id: str, session: dict = Depends(current_session)
+) -> dict:
+    require_admin(session)
+    require_csrf(session)
+    try:
+        return clear_participant_answers(participant_id, question_id)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 

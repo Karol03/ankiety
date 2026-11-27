@@ -123,3 +123,11 @@ def remove_participant(participant_id: str) -> dict[str, Any]:
         status=cast(Literal["removed", "already_removed"], state),
         deleted_response_count=count,
     ).__dict__
+
+
+def clear_participant_answers(participant_id: str, question_id: str | None = None) -> dict[str, Any]:
+    try:
+        count = participant_repository.clear_answers(participant_id, question_id)
+    except LookupError as exc:
+        raise ValueError(str(exc)) from exc
+    return {"id": participant_id, "question_id": question_id, "cleared_response_count": count}

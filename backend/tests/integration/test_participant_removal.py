@@ -71,15 +71,15 @@ def test_removal_requires_csrf_and_invalidates_latest_statistics(client):
 def test_failed_removal_rolls_back_all_changes(client, monkeypatch):
     participant_id, submission_id = seed_participant()
 
-    def fail_now():
-        raise RuntimeError("simulated clock failure")
+    def fail(_db):
+        raise RuntimeError("simulated failure at the last step")
 
-    monkeypatch.setattr(participant_repository, "_now", fail_now)
+    monkeypatch.setattr(participant_repository, "_invalidate_statistics", fail)
     with pytest.raises(RuntimeError):
         participant_repository.remove(participant_id)
 
     with connection.get_connection() as db:
-        assert db.execute("SELECT disabled_at FROM accounts WHERE id = ?", (participant_id,)).fetchone()["disabled_at"] is None
+        assert db.execute("SELECT COUNT(*) FROM accounts WHERE id = ?", (participant_id,)).fetchone()[0] == 1
         assert db.execute("SELECT COUNT(*) AS count FROM page_submissions WHERE id = ?", (submission_id,)).fetchone()["count"] == 1
         assert db.execute(
             """SELECT COUNT(*) AS count FROM response_snapshots

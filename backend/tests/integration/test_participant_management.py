@@ -69,9 +69,10 @@ def test_participant_profile_is_explicit_and_removal_is_destructive(client):
         ).fetchone()["count"] == 0
 
     assert client.get(f"/api/admin/participants/{participant_id}").status_code == 404
+    with connection.get_connection() as db:
+        assert db.execute("SELECT COUNT(*) FROM accounts WHERE id = ?", (participant_id,)).fetchone()[0] == 0
     repeated = client.delete(f"/api/admin/participants/{participant_id}", headers=headers)
-    assert repeated.status_code == 200
-    assert repeated.json()["status"] == "already_removed"
+    assert repeated.status_code == 404
 
 
 def test_participant_cannot_access_management_endpoints(client):

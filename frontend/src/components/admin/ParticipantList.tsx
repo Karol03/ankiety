@@ -4,10 +4,12 @@ import ParticipantProgress from "./ParticipantProgress";
 export default function ParticipantList({
   participants,
   onProfile,
+  onClear,
   onRemove,
 }: {
   participants: Participant[];
   onProfile: (participant: Participant) => void;
+  onClear: (participant: Participant) => void;
   onRemove: (participant: Participant) => void;
 }) {
   return (
@@ -24,6 +26,9 @@ export default function ParticipantList({
           <div className="participant-actions">
             <button className="button button-secondary" onClick={() => onProfile(participant)}>
               Otwórz profil
+            </button>
+            <button className="button button-secondary" onClick={() => onClear(participant)} disabled={participant.answered_count === 0}>
+              Wyczyść odpowiedzi
             </button>
             <button className="button button-danger" onClick={() => onRemove(participant)}>
               Usuń

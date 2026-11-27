@@ -32,6 +32,14 @@ export function getParticipantProfile(participantId: string) {
   return api<ParticipantProfile>(`/admin/participants/${encodeURIComponent(participantId)}`);
 }
 
+export function clearParticipantAnswers(participantId: string, questionId?: string) {
+  const base = `/admin/participants/${encodeURIComponent(participantId)}/responses`;
+  return api<{ id: string; question_id: string | null; cleared_response_count: number }>(
+    questionId ? `${base}/${encodeURIComponent(questionId)}` : base,
+    { method: "DELETE" },
+  );
+}
+
 export function removeParticipant(participantId: string) {
   return api<ParticipantRemoval>(`/admin/participants/${encodeURIComponent(participantId)}`, {
     method: "DELETE",

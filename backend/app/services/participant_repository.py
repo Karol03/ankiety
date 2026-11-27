@@ -74,53 +74,101 @@ def profile(participant_id: str) -> tuple[sqlite3.Row | None, list[sqlite3.Row]]
     return account, responses
 
 
+def _invalidate_statistics(db: sqlite3.Connection) -> None:
+    db.execute(
+        """UPDATE statistics_snapshots
+           SET state = 'unavailable',
+               headline_json = ?,
+               question_summaries_json = '[]'""",
+        (json.dumps({"event_context": "Current event"}),),
+    )
+
+
+def _participant_exists(db: sqlite3.Connection, participant_id: str) -> bool:
+    return db.execute(
+        "SELECT 1 FROM accounts WHERE id = ? AND role = 'participant'", (participant_id,)
+    ).fetchone() is not None
+
+
+def _delete_all_answers(db: sqlite3.Connection, participant_id: str) -> int:
+    count = db.execute(
+        """SELECT COUNT(*) AS count
+           FROM response_snapshots rs
+           JOIN page_submissions ps ON ps.id = rs.submission_id
+           WHERE ps.participant_id = ?""",
+        (participant_id,),
+    ).fetchone()["count"]
+    db.execute(
+        """DELETE FROM script_runs
+           WHERE response_id IN (
+             SELECT rs.id FROM response_snapshots rs
+             JOIN page_submissions ps ON ps.id = rs.submission_id
+             WHERE ps.participant_id = ?
+           )""",
+        (participant_id,),
+    )
+    db.execute(
+        """DELETE FROM response_snapshots
+           WHERE submission_id IN (
+             SELECT id FROM page_submissions WHERE participant_id = ?
+           )""",
+        (participant_id,),
+    )
+    db.execute("DELETE FROM page_submissions WHERE participant_id = ?", (participant_id,))
+    return count
+
+
 def remove(participant_id: str) -> tuple[str, str, int]:
+    """Delete the participant's account and everything that belongs to it, so
+    the e-mail address and name can be registered again."""
     with transaction(immediate=True) as db:
-        account = db.execute(
-            "SELECT id, disabled_at FROM accounts WHERE id = ? AND role = 'participant'",
-            (participant_id,),
-        ).fetchone()
-        if not account:
+        if not _participant_exists(db, participant_id):
             raise LookupError("Participant not found")
-        if account["disabled_at"] is not None:
-            return account["id"], "already_removed", 0
-        response_count = db.execute(
-            """SELECT COUNT(*) AS count
-               FROM response_snapshots rs
-               JOIN page_submissions ps ON ps.id = rs.submission_id
-               WHERE ps.participant_id = ?""",
-            (participant_id,),
-        ).fetchone()["count"]
-        db.execute(
-            """DELETE FROM script_runs
-               WHERE response_id IN (
-                 SELECT rs.id FROM response_snapshots rs
-                 JOIN page_submissions ps ON ps.id = rs.submission_id
-                 WHERE ps.participant_id = ?
-               )""",
-            (participant_id,),
-        )
-        db.execute(
-            """DELETE FROM response_snapshots
-               WHERE submission_id IN (
-                 SELECT id FROM page_submissions WHERE participant_id = ?
-               )""",
-            (participant_id,),
-        )
-        db.execute("DELETE FROM page_submissions WHERE participant_id = ?", (participant_id,))
-        db.execute(
-            "UPDATE sessions SET revoked_at = ? WHERE account_id = ? AND revoked_at IS NULL",
-            (_now(), participant_id),
-        )
-        db.execute("UPDATE accounts SET disabled_at = ? WHERE id = ?", (_now(), participant_id))
-        db.execute(
-            """UPDATE statistics_snapshots
-               SET state = 'unavailable',
-                   headline_json = ?,
-                   question_summaries_json = '[]'""",
-            (json.dumps({"event_context": "Current event"}),),
-        )
+        response_count = _delete_all_answers(db, participant_id)
+        db.execute("DELETE FROM sessions WHERE account_id = ?", (participant_id,))
+        db.execute("DELETE FROM accounts WHERE id = ?", (participant_id,))
+        _invalidate_statistics(db)
     return participant_id, "removed", response_count
+
+
+def clear_answers(participant_id: str, question_id: str | None = None) -> int:
+    """Delete the participant's answers - all of them, or to one question.
+
+    Without answers the participant is asked again: clearing everything sends
+    them back to the start of the survey; clearing one answer reopens the page
+    it was on, showing only the questions that are missing.
+    """
+    with transaction(immediate=True) as db:
+        if not _participant_exists(db, participant_id):
+            raise LookupError("Participant not found")
+        if question_id is None:
+            count = _delete_all_answers(db, participant_id)
+        else:
+            rows = db.execute(
+                """SELECT rs.id, rs.submission_id
+                   FROM response_snapshots rs
+                   JOIN page_submissions ps ON ps.id = rs.submission_id
+                   WHERE ps.participant_id = ? AND rs.question_id = ?""",
+                (participant_id, question_id),
+            ).fetchall()
+            if not rows:
+                raise LookupError("Response not found")
+            for row in rows:
+                db.execute("DELETE FROM script_runs WHERE response_id = ?", (row["id"],))
+                db.execute("DELETE FROM response_snapshots WHERE id = ?", (row["id"],))
+            for submission_id in {row["submission_id"] for row in rows}:
+                left = db.execute(
+                    "SELECT COUNT(*) FROM response_snapshots WHERE submission_id = ?", (submission_id,)
+                ).fetchone()[0]
+                if left:
+                    db.execute(
+                        "UPDATE page_submissions SET reopened_at = ? WHERE id = ?", (_now(), submission_id)
+                    )
+                else:
+                    db.execute("DELETE FROM page_submissions WHERE id = ?", (submission_id,))
+            count = len(rows)
+        _invalidate_statistics(db)
+    return count
 
 
 def decode_response(value: str) -> Any:

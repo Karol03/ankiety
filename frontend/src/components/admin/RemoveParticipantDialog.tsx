@@ -16,7 +16,7 @@ export default function RemoveParticipantDialog({
       <section className="dialog-card" role="dialog" aria-modal="true" aria-labelledby="remove-participant-title">
         <p className="eyebrow">Działanie nieodwracalne</p>
         <h2 id="remove-participant-title">Usunąć {participant.identifier}?</h2>
-        <p>Dostęp zostanie odebrany, a wszystkie odpowiedzi trwale usunięte.</p>
+        <p>Konto i wszystkie odpowiedzi zostaną trwale usunięte. Adres e-mail będzie można zarejestrować ponownie.</p>
         <div className="button-row">
           <button className="button button-secondary" onClick={onCancel} disabled={busy}>Anuluj</button>
           <button className="button button-danger" onClick={onConfirm} disabled={busy}>

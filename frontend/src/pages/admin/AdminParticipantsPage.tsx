@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import ParticipantList from "../../components/admin/ParticipantList";
 import RemoveParticipantDialog from "../../components/admin/RemoveParticipantDialog";
-import { getParticipants, removeParticipant } from "../../services/adminClient";
+import ConfirmDialog from "../../components/admin/ConfirmDialog";
+import { clearParticipantAnswers, getParticipants, removeParticipant } from "../../services/adminClient";
 import { ApiRequestError } from "../../services/apiClient";
 import type { Participant } from "../../types/api";
 import AdminParticipantProfilePage from "./AdminParticipantProfilePage";
@@ -14,6 +15,7 @@ export default function AdminParticipantsPage() {
   const [unavailable, setUnavailable] = useState(false);
   const [selected, setSelected] = useState<Participant | null>(null);
   const [removing, setRemoving] = useState<Participant | null>(null);
+  const [clearing, setClearing] = useState<Participant | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const requestId = useRef(0);
@@ -44,13 +46,28 @@ export default function AdminParticipantsPage() {
     if (!removing) return;
     setBusy(true);
     try {
-      const result = await removeParticipant(removing.id);
-      setNotice(result.status === "already_removed" ? "Ten uczestnik został już usunięty." : "Uczestnik i jego odpowiedzi zostały usunięte.");
+      await removeParticipant(removing.id);
+      setNotice("Uczestnik i jego odpowiedzi zostały usunięte. Adres e-mail można zarejestrować ponownie.");
       setRemoving(null);
       setSelected(null);
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Usuwanie nie powiodło się. Spróbuj ponownie.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmClear() {
+    if (!clearing) return;
+    setBusy(true);
+    try {
+      await clearParticipantAnswers(clearing.id);
+      setNotice(`Odpowiedzi uczestnika ${clearing.identifier} zostały wyczyszczone. Przy następnym logowaniu zacznie ankietę od nowa.`);
+      setClearing(null);
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Czyszczenie nie powiodło się. Spróbuj ponownie.");
     } finally {
       setBusy(false);
     }
@@ -69,8 +86,18 @@ export default function AdminParticipantsPage() {
       {notice && <p className="admin-state state-success" role="status">{notice}</p>}
       {error && <p className="admin-state state-error" role="alert">{error}</p>}
       {unavailable ? <p className="admin-state state-error" role="alert">{pl.state.unavailable}</p> : loading ? <p className="admin-state">{pl.common.loading} uczestników…</p> : participants.length === 0 ? <p className="admin-state">Brak aktywnych uczestników.</p> : (
-        <ParticipantList participants={participants} onProfile={setSelected} onRemove={setRemoving} />
+        <ParticipantList participants={participants} onProfile={setSelected} onClear={setClearing} onRemove={setRemoving} />
       )}
+      {clearing && <ConfirmDialog
+        eyebrow="Czyszczenie odpowiedzi"
+        title={`Wyczyścić wszystkie odpowiedzi ${clearing.identifier}?`}
+        body="Odpowiedzi zostaną trwale usunięte, a konto pozostanie. Uczestnik przy następnym logowaniu wypełni ankietę od nowa."
+        confirmLabel="Wyczyść odpowiedzi"
+        busyLabel="Czyszczenie…"
+        busy={busy}
+        onCancel={() => setClearing(null)}
+        onConfirm={() => void confirmClear()}
+      />}
       {removing && <RemoveParticipantDialog participant={removing} busy={busy} onCancel={() => setRemoving(null)} onConfirm={() => void confirmRemoval()} />}
     </section>
   );

@@ -7,7 +7,7 @@ import uuid
 from datetime import UTC, datetime
 
 from app.db.connection import transaction
-from app.services.progression_service import current_progress
+from app.services.progression_service import current_progress, pending_questions
 from app.services.response_validation import validate_response
 
 
@@ -28,16 +28,13 @@ def submit_page(participant_id: str, page_id: str, payload: dict) -> dict:
             if existing_key["payload_hash"] != payload_hash:
                 raise ValueError("Idempotency key was reused with a different payload")
             return _next_response(db, existing_key["id"], page_id, participant_id)
-        progress = current_progress(participant_id)
+        progress = current_progress(participant_id, db)
         if progress["status"] == "completed" or progress["page_id"] != page_id:
             raise ValueError("Page is not the participant's current page")
         page = db.execute("SELECT * FROM survey_pages WHERE id = ?", (page_id,)).fetchone()
         if page["revision"] != payload["page_revision"]:
             raise ValueError("Survey page has changed; reload before submitting")
-        questions = db.execute(
-            "SELECT * FROM survey_questions WHERE page_id = ? AND active = 1 ORDER BY position",
-            (page_id,),
-        ).fetchall()
+        existing, questions = pending_questions(db, participant_id, page_id)
         if len({item["question_id"] for item in payload["responses"]}) != len(payload["responses"]):
             raise ValueError("Response contains a duplicate question")
         responses = {item["question_id"]: item["value"] for item in payload["responses"]}
@@ -53,21 +50,32 @@ def submit_page(participant_id: str, page_id: str, payload: dict) -> dict:
                 raise ValueError(f"Response required for question {question['id']}")
             if value is not None:
                 validate_response(json.loads(question["response_format"]), value)
-        submission_id = str(uuid.uuid4())
-        db.execute(
-            """INSERT INTO page_submissions
-               (id, participant_id, page_id, page_revision, idempotency_key, payload_hash, submitted_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?)""",
-            (
-                submission_id,
-                participant_id,
-                page_id,
-                page["revision"],
-                payload["idempotency_key"],
-                payload_hash,
-                datetime.now(UTC).isoformat(),
-            ),
-        )
+        if existing is not None:
+            # A reopened page: add the missing answers to the same submission.
+            submission_id = existing["id"]
+            db.execute(
+                """UPDATE page_submissions
+                   SET page_revision = ?, idempotency_key = ?, payload_hash = ?,
+                       submitted_at = ?, reopened_at = NULL
+                   WHERE id = ?""",
+                (page["revision"], payload["idempotency_key"], payload_hash, datetime.now(UTC).isoformat(), submission_id),
+            )
+        else:
+            submission_id = str(uuid.uuid4())
+            db.execute(
+                """INSERT INTO page_submissions
+                   (id, participant_id, page_id, page_revision, idempotency_key, payload_hash, submitted_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    submission_id,
+                    participant_id,
+                    page_id,
+                    page["revision"],
+                    payload["idempotency_key"],
+                    payload_hash,
+                    datetime.now(UTC).isoformat(),
+                ),
+            )
         for question in questions:
             db.execute(
                 """INSERT INTO response_snapshots
@@ -86,18 +94,11 @@ def submit_page(participant_id: str, page_id: str, payload: dict) -> dict:
 
 
 def _next_response(db: sqlite3.Connection, submission_id: str, page_id: str, participant_id: str) -> dict:
-    next_page = db.execute(
-        """SELECT p.id FROM survey_pages p
-           WHERE p.active = 1 AND p.position > (
-             SELECT position FROM survey_pages WHERE id = ?
-           ) AND NOT EXISTS (
-             SELECT 1 FROM page_submissions s
-             WHERE s.participant_id = ? AND s.page_id = p.id
-           ) ORDER BY p.position LIMIT 1""",
-        (page_id, participant_id),
-    ).fetchone()
+    progress = current_progress(participant_id, db)
     return {
         "submission_id": submission_id,
         "submitted_page_id": page_id,
-        "next": {"kind": "survey_page", "page_id": next_page["id"]} if next_page else {"kind": "completed"},
+        "next": {"kind": "survey_page", "page_id": progress["page_id"]}
+        if progress["status"] == "in_progress"
+        else {"kind": "completed"},
     }

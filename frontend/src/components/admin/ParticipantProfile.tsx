@@ -18,7 +18,13 @@ export function ScriptRunView({ run }: { run: ScriptRun }) {
   );
 }
 
-export default function ParticipantProfile({ profile }: { profile: Profile }) {
+export default function ParticipantProfile({
+  profile,
+  onClearAnswer,
+}: {
+  profile: Profile;
+  onClearAnswer?: (response: Profile["responses"][number]) => void;
+}) {
   return (
     <div className="participant-profile">
       {profile.responses.length === 0 ? (
@@ -26,7 +32,14 @@ export default function ParticipantProfile({ profile }: { profile: Profile }) {
       ) : (
         profile.responses.map((response) => (
           <article className="profile-response" key={`${response.question_id}-${response.question_revision}`}>
-            <p className="eyebrow">{response.question_id}</p>
+            <div className="profile-response-header">
+              <p className="eyebrow">{response.question_id}</p>
+              {onClearAnswer ? (
+                <button type="button" className="button button-ghost" onClick={() => onClearAnswer(response)}>
+                  Wyczyść odpowiedź
+                </button>
+              ) : null}
+            </div>
             <h3>{response.prompt}</h3>
             <p>{typeof response.response === "object" && response.response !== null && "unit" in response.response ? formatNumberAnswer(response.response) : typeof response.response === "object" ? JSON.stringify(response.response) : String(response.response)}</p>
             {response.script_run ? <ScriptRunView run={response.script_run} /> : null}

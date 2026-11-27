@@ -123,7 +123,7 @@ export type ParticipantProfile = {
 
 export type ParticipantRemoval = {
   id: string;
-  status: "removed" | "already_removed";
+  status: "removed";
   deleted_response_count: number;
 };
 
