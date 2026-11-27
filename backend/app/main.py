@@ -1,5 +1,3 @@
-import logging
-import os
 import sqlite3
 from pathlib import Path
 
@@ -19,7 +17,6 @@ from app.api.errors import (
 )
 from app.api.routes import admin, auth, survey
 from app.db.connection import initialize_database
-from app.services.credential_validation import _get_name_dataset
 
 app = FastAPI(title="Survey Collection API", version="0.1.0")
 app.add_middleware(
@@ -34,11 +31,6 @@ app.add_middleware(
 @app.on_event("startup")
 def startup() -> None:
     initialize_database()
-    if not os.getenv("SKIP_NAME_DATASET_WARMUP"):
-        try:
-            _get_name_dataset()
-        except (ImportError, OSError, ValueError):
-            logging.getLogger(__name__).warning("names-dataset warm-up failed", exc_info=True)
 
 
 @app.middleware("http")
