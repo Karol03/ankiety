@@ -87,6 +87,7 @@ def sign_in(
 def sign_out(response: Response, session: dict = Depends(current_session)) -> Response:
     require_csrf(session)
     logout(session["raw_session"])
+    response.status_code = status.HTTP_204_NO_CONTENT
     response.delete_cookie("survey_session")
     return response
 

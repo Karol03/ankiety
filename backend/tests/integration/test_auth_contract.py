@@ -1,6 +1,32 @@
 from conftest import auth_headers
 
 
+def test_logout_requires_authentication(client):
+    response = client.post("/api/auth/logout")
+
+    assert response.status_code == 401
+    assert response.json() == {
+        "code": "authentication_required",
+        "message": "Authentication required",
+        "field_errors": {},
+    }
+
+
+def test_authenticated_logout_returns_no_content_and_invalidates_session(client):
+    login = client.post(
+        "/api/auth/login",
+        json={"identifier": "admin@test.local", "password": "Correct-Horse-Battery-9"},
+        headers=auth_headers(client),
+    )
+    csrf = {"X-CSRF-Token": login.cookies.get("survey_csrf")}
+
+    response = client.post("/api/auth/logout", headers=csrf)
+
+    assert response.status_code == 204
+    assert response.content == b""
+    assert client.get("/api/auth/me").status_code == 401
+
+
 def test_register_login_and_current_account(client):
     headers = auth_headers(client)
     registered = client.post(
