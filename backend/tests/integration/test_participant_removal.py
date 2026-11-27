@@ -12,7 +12,7 @@ from app.services import participant_repository
 def admin_login(client):
     response = client.post(
         "/api/auth/login",
-        json={"identifier": "admin@test.local", "password": "Password123!"},
+        json={"identifier": "admin@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     )
     assert response.status_code == 200
@@ -26,7 +26,7 @@ def seed_participant() -> tuple[str, str]:
         db.execute(
             """INSERT INTO accounts (id, identifier, password_hash, role, created_at)
                VALUES (?, ?, ?, 'participant', datetime('now'))""",
-            (participant_id, f"{participant_id}@test.local", hash_password("Password123!")),
+            (participant_id, f"{participant_id}@test.local", hash_password("Correct-Horse-Battery-9")),
         )
         db.execute(
             """INSERT INTO page_submissions

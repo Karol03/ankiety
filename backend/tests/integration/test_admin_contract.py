@@ -2,16 +2,16 @@ from conftest import auth_headers
 
 
 def test_participant_cannot_access_admin_and_admin_can_add_question(client):
-    client.post("/api/auth/register", json={"identifier": "person@test.local", "password": "Password123!"}, headers=auth_headers(client))
+    client.post("/api/auth/register", json={"name": "Anna", "identifier": "person@test.local", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
     participant_login = client.post(
         "/api/auth/login",
-        json={"identifier": "person@test.local", "password": "Password123!"},
+        json={"identifier": "person@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     )
     assert client.get("/api/admin/pages").status_code == 403
 
     client.post("/api/auth/logout", headers={"X-CSRF-Token": participant_login.cookies.get("survey_csrf")})
-    admin_login = client.post("/api/auth/login", json={"identifier": "admin@test.local", "password": "Password123!"}, headers=auth_headers(client))
+    admin_login = client.post("/api/auth/login", json={"identifier": "admin@test.local", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
     assert admin_login.status_code == 200
     response = client.post(
         "/api/admin/questions",
@@ -30,7 +30,7 @@ def test_participant_cannot_access_admin_and_admin_can_add_question(client):
 def test_admin_can_create_ordered_list_choose_question(client):
     login = client.post(
         "/api/auth/login",
-        json={"identifier": "admin@test.local", "password": "Password123!"},
+        json={"identifier": "admin@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     )
     response = client.post(
@@ -71,7 +71,7 @@ def test_admin_can_create_ordered_list_choose_question(client):
 def test_admin_rejects_ambiguous_list_choose_options(client):
     login = client.post(
         "/api/auth/login",
-        json={"identifier": "admin@test.local", "password": "Password123!"},
+        json={"identifier": "admin@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     )
     response = client.post(
@@ -117,7 +117,7 @@ def test_admin_number_question_range_and_units_round_trip_and_validation(client)
 def _admin_csrf(client):
     login = client.post(
         "/api/auth/login",
-        json={"identifier": "admin@test.local", "password": "Password123!"},
+        json={"identifier": "admin@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     )
     return {"X-CSRF-Token": login.cookies.get("survey_csrf")}
@@ -125,8 +125,8 @@ def _admin_csrf(client):
 
 def test_registration_requires_admin(client):
     assert client.get("/api/admin/registration").status_code == 401
-    client.post("/api/auth/register", json={"identifier": "p@test.local", "password": "Password123!"}, headers=auth_headers(client))
-    login = client.post("/api/auth/login", json={"identifier": "p@test.local", "password": "Password123!"}, headers=auth_headers(client))
+    client.post("/api/auth/register", json={"name": "Anna", "identifier": "p@test.local", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
+    login = client.post("/api/auth/login", json={"identifier": "p@test.local", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
     csrf = {"X-CSRF-Token": login.cookies.get("survey_csrf")}
     assert client.get("/api/admin/registration").status_code == 403
     assert client.put("/api/admin/registration", json={"enabled": False}, headers=csrf).status_code == 403

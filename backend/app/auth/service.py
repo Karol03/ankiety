@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import secrets
 import uuid
-import os
-from datetime import datetime, timedelta, timezone
 from collections import defaultdict, deque
+from datetime import UTC, datetime, timedelta
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError, VerifyMismatchError
@@ -19,11 +19,15 @@ _LOGIN_ATTEMPTS: dict[str, deque[datetime]] = defaultdict(deque)
 
 
 def now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def normalize_identifier(identifier: str) -> str:
     return identifier.strip().lower()
+
+
+def normalize_name(name: str) -> str:
+    return name.strip().casefold()
 
 
 def hash_password(password: str) -> str:

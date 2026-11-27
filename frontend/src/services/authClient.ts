@@ -5,10 +5,10 @@ export function ensureAuthCsrf() {
   return api<{ csrf_token: string }>("/auth/csrf");
 }
 
-export function register(identifier: string, password: string) {
+export function register(name: string, identifier: string, password: string) {
   return ensureAuthCsrf().then(() => api<Account>("/auth/register", {
     method: "POST",
-    body: JSON.stringify({ identifier, password }),
+    body: JSON.stringify({ name, identifier, password }),
   }));
 }
 

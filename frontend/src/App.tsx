@@ -28,8 +28,8 @@ export default function App() {
   async function signIn(identifier: string, password: string) {
     const state = await login(identifier, password); setAccount(state.account); setNext(state.next);
   }
-  async function signUp(identifier: string, password: string) {
-    await register(identifier, password); await signIn(identifier, password);
+  async function signUp(name: string, identifier: string, password: string) {
+    await register(name, identifier, password); await signIn(identifier, password);
   }
   async function signOut() { await logout(); setAccount(null); setNext(null); }
   const panelRoute = isPanelRoute(window.location.pathname);

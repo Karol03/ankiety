@@ -2,8 +2,8 @@ from conftest import auth_headers
 
 
 def test_progress_and_current_page_contract(client):
-    client.post("/api/auth/register", json={"identifier": "person@test.local", "password": "Password123!"}, headers=auth_headers(client))
-    login = client.post("/api/auth/login", json={"identifier": "person@test.local", "password": "Password123!"}, headers=auth_headers(client))
+    client.post("/api/auth/register", json={"name": "Anna", "identifier": "person@test.local", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
+    login = client.post("/api/auth/login", json={"identifier": "person@test.local", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
     assert login.status_code == 200
     assert client.get("/api/survey/progress").json()["page_id"] == "page-1"
     page = client.get("/api/survey/pages/page-1")
@@ -35,8 +35,8 @@ def test_number_range_and_unit_enforced_on_submission(client):
                       ('legacy-q', 'page-1', 4, 'Legacy', '{"kind":"number","unit":"kg"}', 0, 1)"""
         )
         db.execute("UPDATE survey_pages SET revision = 2 WHERE id = 'page-1'")
-    client.post("/api/auth/register", json={"identifier": "person@test.local", "password": "Password123!"}, headers=auth_headers(client))
-    login = client.post("/api/auth/login", json={"identifier": "person@test.local", "password": "Password123!"}, headers=auth_headers(client))
+    client.post("/api/auth/register", json={"name": "Anna", "identifier": "person@test.local", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
+    login = client.post("/api/auth/login", json={"identifier": "person@test.local", "password": "Correct-Horse-Battery-9"}, headers=auth_headers(client))
     headers = {"X-CSRF-Token": login.cookies.get("survey_csrf")}
 
     for key, values in (

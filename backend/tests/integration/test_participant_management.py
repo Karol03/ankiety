@@ -10,7 +10,7 @@ from app.db import connection
 def admin_login(client):
     response = client.post(
         "/api/auth/login",
-        json={"identifier": "admin@test.local", "password": "Password123!"},
+        json={"identifier": "admin@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     )
     assert response.status_code == 200
@@ -24,7 +24,7 @@ def create_participant_with_response() -> str:
         db.execute(
             """INSERT INTO accounts (id, identifier, password_hash, role, created_at)
                VALUES (?, ?, ?, 'participant', datetime('now'))""",
-            (participant_id, "guest@test.local", hash_password("Password123!")),
+            (participant_id, "guest@test.local", hash_password("Correct-Horse-Battery-9")),
         )
         db.execute(
             """INSERT INTO page_submissions
@@ -77,12 +77,12 @@ def test_participant_profile_is_explicit_and_removal_is_destructive(client):
 def test_participant_cannot_access_management_endpoints(client):
     client.post(
         "/api/auth/register",
-        json={"identifier": "person@test.local", "password": "Password123!"},
+        json={"name": "Anna", "identifier": "person@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     )
     client.post(
         "/api/auth/login",
-        json={"identifier": "person@test.local", "password": "Password123!"},
+        json={"identifier": "person@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     )
     assert client.get("/api/admin/participants").status_code == 403

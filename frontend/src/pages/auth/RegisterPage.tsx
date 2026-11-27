@@ -7,18 +7,19 @@ export default function RegisterPage({
   closedMessage = null,
   onClosed,
 }: {
-  onRegister: (identifier: string, password: string) => Promise<void>;
+  onRegister: (name: string, identifier: string, password: string) => Promise<void>;
   onBack: () => void;
   closedMessage?: string | null;
   onClosed?: (message: string) => void;
 }) {
+  const [name, setName] = useState("");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setError("");
-    try { await onRegister(identifier, password); } catch (e) {
+    try { await onRegister(name, identifier, password); } catch (e) {
       setError((e as Error).message);
       if ((e as ApiRequestError).code === "registration_closed") onClosed?.((e as Error).message);
     }
@@ -32,12 +33,16 @@ export default function RegisterPage({
       </div>
       <form onSubmit={submit}>
         <label className="field">
-          <span className="field-label">Identifier</span>
-          <input aria-label="Identifier" value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="Identifier" />
+          <span className="field-label">Name</span>
+          <input aria-label="Name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" />
+        </label>
+        <label className="field">
+          <span className="field-label">Username</span>
+          <input aria-label="Username" required value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="Username" />
         </label>
         <label className="field">
           <span className="field-label">Password</span>
-          <input aria-label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (8+ characters)" />
+          <input aria-label="Password" required type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (8+ characters)" />
         </label>
         <button className="button button-primary" type="submit" disabled={!!closedMessage}>Register</button>
       </form>

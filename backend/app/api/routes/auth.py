@@ -8,7 +8,7 @@ from app.schemas.registration import RegistrationStatusResponse
 from app.services import registration_service
 from app.services.registration_service import REGISTRATION_CLOSED_MESSAGE, RegistrationClosedError
 from app.auth.service import COOKIE_SECURE
-from app.schemas.auth import AccountResponse, AuthResponse, Credentials
+from app.schemas.auth import AccountResponse, AuthResponse, Credentials, RegisterRequest
 from app.services.account_service import create_participant
 from app.services.auth_service import account_from_session, login, logout
 from app.services.progression_service import current_progress
@@ -56,13 +56,11 @@ def registration_status() -> dict:
 
 
 @router.post("/register", response_model=AccountResponse, status_code=status.HTTP_201_CREATED)
-def register(credentials: Credentials, _: None = Depends(require_auth_csrf)) -> dict:
+def register(payload: RegisterRequest, _: None = Depends(require_auth_csrf)) -> dict:
     try:
-        return create_participant(credentials.identifier, credentials.password)
+        return create_participant(payload.name, payload.identifier, payload.password)
     except RegistrationClosedError as exc:
         raise APIError(403, "registration_closed", REGISTRATION_CLOSED_MESSAGE) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.post("/login", response_model=AuthResponse)

@@ -35,6 +35,12 @@ describe("registration closed state", () => {
     expect(html).toMatch(/<button[^>]*disabled[^>]*>Register<\/button>/);
   });
 
+  it("requires a name and username on the register page", () => {
+    const html = renderToStaticMarkup(<RegisterPage onRegister={async () => undefined} onBack={() => undefined} />);
+    expect(html).toMatch(/<input[^>]*aria-label="Name"[^>]*required/);
+    expect(html).toMatch(/<input[^>]*aria-label="Username"[^>]*required/);
+  });
+
   it("hides the register link and shows the message on the login page when closed", () => {
     const closed = renderToStaticMarkup(<LoginPage onLogin={async () => undefined} onRegister={() => undefined} registrationClosedMessage={message} />);
     expect(closed).not.toContain("Create an account");

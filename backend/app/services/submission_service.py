@@ -4,7 +4,7 @@ import hashlib
 import json
 import sqlite3
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.db.connection import transaction
 from app.services.progression_service import current_progress
@@ -61,7 +61,7 @@ def submit_page(participant_id: str, page_id: str, payload: dict) -> dict:
                 page["revision"],
                 payload["idempotency_key"],
                 payload_hash,
-                datetime.now(timezone.utc).isoformat(),
+                datetime.now(UTC).isoformat(),
             ),
         )
         for question in questions:

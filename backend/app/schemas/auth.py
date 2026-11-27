@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class Credentials(BaseModel):
@@ -6,10 +6,25 @@ class Credentials(BaseModel):
     password: str = Field(min_length=8)
 
 
+class RegisterRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    identifier: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=8, max_length=72)
+
+    @field_validator("name", "identifier")
+    @classmethod
+    def not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("must not be empty")
+        return value
+
+
 class AccountResponse(BaseModel):
     id: str
     identifier: str
     role: str
+    name: str | None = None
 
 
 class ProgressResponse(BaseModel):

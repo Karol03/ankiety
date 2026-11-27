@@ -8,7 +8,8 @@ from typing import Iterator
 
 ROOT = Path(__file__).resolve().parents[2]
 DB_PATH = Path(os.getenv("SURVEY_DB_PATH", str(ROOT / "data" / "survey.sqlite3")))
-SCHEMA_PATH = ROOT / "migrations" / "001_initial.sql"
+MIGRATIONS_DIR = ROOT / "migrations"
+SCHEMA_PATH = MIGRATIONS_DIR / "001_initial.sql"
 
 
 def sqlite_version() -> tuple[int, int, int]:
@@ -28,6 +29,14 @@ def get_connection() -> sqlite3.Connection:
 def initialize_database() -> None:
     with get_connection() as connection:
         connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+        connection.execute("CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY)")
+        for path in sorted(MIGRATIONS_DIR.glob("*.sql")):
+            if path == SCHEMA_PATH:
+                continue
+            if connection.execute("SELECT 1 FROM schema_migrations WHERE name = ?", (path.name,)).fetchone():
+                continue
+            connection.executescript(path.read_text(encoding="utf-8"))
+            connection.execute("INSERT INTO schema_migrations (name) VALUES (?)", (path.name,))
 
 
 @contextmanager

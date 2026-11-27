@@ -11,7 +11,7 @@ from app.services import statistics_service
 def test_admin_can_configure_and_refresh_statistics(client):
     login = client.post(
         "/api/auth/login",
-        json={"identifier": "admin@test.local", "password": "Password123!"},
+        json={"identifier": "admin@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     )
     csrf = login.cookies.get("survey_csrf")
@@ -29,12 +29,12 @@ def test_admin_can_configure_and_refresh_statistics(client):
 def test_participant_cannot_view_statistics(client):
     client.post(
         "/api/auth/register",
-        json={"identifier": "person@test.local", "password": "Password123!"},
+        json={"name": "Anna", "identifier": "person@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     )
     login = client.post(
         "/api/auth/login",
-        json={"identifier": "person@test.local", "password": "Password123!"},
+        json={"identifier": "person@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     )
     assert client.get("/api/admin/statistics").status_code == 403
@@ -44,7 +44,7 @@ def test_participant_cannot_view_statistics(client):
 def test_empty_statistics_cannot_be_presented(client):
     login = client.post(
         "/api/auth/login",
-        json={"identifier": "admin@test.local", "password": "Password123!"},
+        json={"identifier": "admin@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     )
     csrf = login.cookies.get("survey_csrf")
@@ -63,7 +63,7 @@ def test_statistics_aggregate_incomplete_and_revisioned_responses(client):
         db.execute(
             """INSERT INTO accounts (id, identifier, password_hash, role, created_at)
                VALUES (?, ?, ?, 'participant', datetime('now'))""",
-            (participant_id, "guest@test.local", hash_password("Password123!")),
+            (participant_id, "guest@test.local", hash_password("Correct-Horse-Battery-9")),
         )
         db.execute(
             """INSERT INTO page_submissions
@@ -79,7 +79,7 @@ def test_statistics_aggregate_incomplete_and_revisioned_responses(client):
         )
     login = client.post(
         "/api/auth/login",
-        json={"identifier": "admin@test.local", "password": "Password123!"},
+        json={"identifier": "admin@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     )
     csrf = login.cookies.get("survey_csrf")
@@ -111,7 +111,7 @@ def test_statistics_aggregate_all_response_kinds_and_zero_counts(client):
         db.execute(
             """INSERT INTO accounts (id, identifier, password_hash, role, created_at)
                VALUES (?, ?, ?, 'participant', datetime('now'))""",
-            (participant_id, "all-kinds@test.local", hash_password("Password123!")),
+            (participant_id, "all-kinds@test.local", hash_password("Correct-Horse-Battery-9")),
         )
         for page_id in ("page-1", "page-2"):
             db.execute(
@@ -141,7 +141,7 @@ def test_statistics_aggregate_all_response_kinds_and_zero_counts(client):
             )
     login = client.post(
         "/api/auth/login",
-        json={"identifier": "admin@test.local", "password": "Password123!"},
+        json={"identifier": "admin@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     )
     csrf = login.cookies.get("survey_csrf")
@@ -168,7 +168,7 @@ def test_statistics_numeric_single_and_multi_unit(client):
         db.execute(
             """INSERT INTO accounts (id, identifier, password_hash, role, created_at)
                VALUES (?, 'num@test.local', ?, 'participant', datetime('now'))""",
-            (participant_id, hash_password("Password123!")),
+            (participant_id, hash_password("Correct-Horse-Battery-9")),
         )
         submission_id = str(uuid.uuid4())
         db.execute(
@@ -186,7 +186,7 @@ def test_statistics_numeric_single_and_multi_unit(client):
             )
     csrf = client.post(
         "/api/auth/login",
-        json={"identifier": "admin@test.local", "password": "Password123!"},
+        json={"identifier": "admin@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     ).cookies.get("survey_csrf")
     client.put(
@@ -224,7 +224,7 @@ def test_statistics_endpoint_returns_unavailable_when_database_is_unavailable(cl
     monkeypatch.setattr(statistics_service.statistics_repository, "fetch_latest_snapshot", unavailable)
     client.post(
         "/api/auth/login",
-        json={"identifier": "admin@test.local", "password": "Password123!"},
+        json={"identifier": "admin@test.local", "password": "Correct-Horse-Battery-9"},
         headers=auth_headers(client),
     )
     response = client.get("/api/admin/statistics")
