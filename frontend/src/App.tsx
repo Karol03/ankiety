@@ -8,6 +8,10 @@ import AdminPanelPage from "./pages/admin/AdminPanelPage";
 import { ensureAuthCsrf, login, logout, me, register } from "./services/authClient";
 import type { Account, Progress } from "./types/api";
 
+export function isPanelRoute(pathname: string) {
+  return pathname === "/panel" || pathname.startsWith("/panel/");
+}
+
 export default function App() {
   const [account, setAccount] = useState<Account | null>(null);
   const [next, setNext] = useState<Progress | null>(null);
@@ -24,8 +28,9 @@ export default function App() {
     await register(identifier, password); await signIn(identifier, password);
   }
   async function signOut() { await logout(); setAccount(null); setNext(null); }
-  if (!account) return <MobileOnlyGuard>{registering ? <RegisterPage onRegister={signUp} onBack={() => setRegistering(false)} /> : <LoginPage onLogin={signIn} onRegister={() => setRegistering(true)} />}</MobileOnlyGuard>;
-  const panelRoute = window.location.pathname === "/panel" || window.location.pathname.startsWith("/panel/");
+  const panelRoute = isPanelRoute(window.location.pathname);
+  const authenticationFlow = registering ? <RegisterPage onRegister={signUp} onBack={() => setRegistering(false)} /> : <LoginPage onLogin={signIn} onRegister={() => setRegistering(true)} />;
+  if (!account) return panelRoute ? authenticationFlow : <MobileOnlyGuard>{authenticationFlow}</MobileOnlyGuard>;
   return <AppShell account={account} onLogout={signOut}>
     {account.role === "administrator" ? (
       <>

@@ -5,6 +5,90 @@ test("participant cannot see administrator controls before authentication", asyn
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
 
+test("administrator can open the panel sign-in flow on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Authentication required" } }));
+  await page.goto("/panel");
+
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Continue on mobile" })).toHaveCount(0);
+});
+
+test("administrator sign-in form stays within the desktop viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Authentication required" } }));
+  await page.goto("/panel");
+
+  const dimensions = await page.evaluate(() => ({
+    documentWidth: document.documentElement.scrollWidth,
+    viewportWidth: document.documentElement.clientWidth,
+  }));
+  expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth);
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByLabel("Identifier")).toBeVisible();
+  await expect(page.getByLabel("Password")).toBeVisible();
+});
+
+test("administrator can sign in to the panel from desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Authentication required" } }));
+  await page.route("**/api/auth/login", async (route) => route.fulfill({
+    json: {
+      account: { id: "a1", identifier: "admin@example.test", role: "administrator" },
+      next: { status: "completed", total_pages: 1 },
+    },
+  }));
+  await page.route("**/api/admin/participants", async (route) => route.fulfill({ json: { participants: [] } }));
+  await page.goto("/panel");
+  await page.getByLabel("Identifier").fill("admin@example.test");
+  await page.getByLabel("Password").fill("Password123!");
+  await page.getByRole("button", { name: "Sign in" }).click();
+
+  await expect(page.getByRole("heading", { name: "Administration panel" })).toBeVisible();
+});
+
+test("administrator can retry after invalid desktop panel credentials", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Authentication required" } }));
+  await page.route("**/api/auth/login", async (route) => route.fulfill({
+    status: 401,
+    json: { message: "Invalid credentials" },
+  }));
+  await page.goto("/panel");
+  await page.getByLabel("Identifier").fill("admin@example.test");
+  await page.getByLabel("Password").fill("wrong-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+
+  await expect(page.getByRole("alert")).toHaveText("Invalid credentials");
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
+});
+
+test("administrator panel stays reachable without desktop overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({
+    json: {
+      account: { id: "a1", identifier: "admin@example.test", role: "administrator" },
+      next: { status: "completed", total_pages: 1 },
+    },
+  }));
+  await page.route("**/api/admin/participants", async (route) => route.fulfill({ json: { participants: [] } }));
+  await page.goto("/panel");
+
+  const dimensions = await page.evaluate(() => ({
+    documentWidth: document.documentElement.scrollWidth,
+    viewportWidth: document.documentElement.clientWidth,
+  }));
+  expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth);
+  await expect(page.getByRole("heading", { name: "Administration panel" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Participants" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Questions" })).toBeVisible();
+});
+
 test("administrator can configure a choice question", async ({ page }) => {
   await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
   await page.route("**/api/auth/me", async (route) => route.fulfill({

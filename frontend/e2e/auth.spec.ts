@@ -29,6 +29,45 @@ test("participant entry point has no horizontal overflow on a narrow viewport", 
   expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth);
 });
 
+test("unauthenticated participant entry remains mobile-only on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Authentication required" } }));
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { name: "Continue on mobile" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toHaveCount(0);
+});
+
+test("authenticated participant remains blocked from the survey on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({
+    json: {
+      account: { id: "p1", identifier: "guest@example.test", role: "participant" },
+      next: { status: "completed", total_pages: 1 },
+    },
+  }));
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { name: "Continue on mobile" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Complete" })).toHaveCount(0);
+});
+
+test("authenticated participant can use the survey on a supported mobile viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({
+    json: {
+      account: { id: "p1", identifier: "guest@example.test", role: "participant" },
+      next: { status: "completed", total_pages: 1 },
+    },
+  }));
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { name: "Complete" })).toBeVisible();
+});
+
 test("participant sees authentication errors", async ({ page }) => {
   await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
   await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Authentication required" } }));
