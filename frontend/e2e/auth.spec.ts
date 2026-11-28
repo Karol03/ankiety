@@ -75,7 +75,7 @@ test("participant sees authentication errors", async ({ page }) => {
     status: 401,
     json: {
       code: "invalid_credentials",
-      message: "Nie możemy potwierdzić twojej tożsamości.",
+      message: "Konto nie istnieje",
       field_errors: {},
     },
   }));
@@ -83,7 +83,7 @@ test("participant sees authentication errors", async ({ page }) => {
   await page.getByLabel("E-mail", { exact: true }).fill("invalid@example.test");
   await page.getByLabel("Hasło").fill("Hasło123!");
   await page.getByRole("button", { name: "Zaloguj się" }).click();
-  await expect(page.getByText("Nie możemy potwierdzić twojej tożsamości.")).toBeVisible();
+  await expect(page.getByText("Konto nie istnieje")).toBeVisible();
 });
 
 test("closed registration shows the message only after pressing Utwórz konto", async ({ page }) => {

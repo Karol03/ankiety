@@ -52,7 +52,7 @@ describe("register form", () => {
     "To imię jest już w użyciu",
     "To imię jest już zajęte",
     "Ten adres e-mail jest już zarejestrowany",
-    "Podane hasło jest już używane",
+    "Hasło jest zbyt proste",
   ])("renders server message: %s", async (message) => {
     const container = await submitForm(async () => {
       throw new Error(message);

@@ -28,6 +28,7 @@ export const pl = {
     progress: "Postęp ankiety",
     chooseAnswer: "Wybierz odpowiedź",
     searchOptions: "Szukaj opcji",
+    chooseOne: "Wybierz jedno",
     noMatchingOptions: "Brak pasujących opcji.",
     saving: "Zapisywanie…",
     submitAndContinue: "Następne",

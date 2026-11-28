@@ -18,7 +18,7 @@ INVALID_EMAIL = "Wpisz prawidłowy adres e-mail"
 NAME_IN_USE = "To imię jest już w użyciu"
 NAME_EXISTS = "To imię jest już zajęte"
 IDENTIFIER_EXISTS = "Ten adres e-mail jest już zarejestrowany"
-WEAK_PASSWORD = "Podane hasło jest już używane"
+WEAK_PASSWORD = "Hasło jest zbyt proste"
 
 _TRANSLATIONS = {
     "Authentication required": AUTHENTICATION_REQUIRED,
@@ -87,8 +87,15 @@ _TRANSLATIONS = {
 }
 
 
+ACCOUNT_NOT_FOUND = "Konto nie istnieje"
+
+
 def login_failure_message(code: str) -> str:
-    return f"Nie możemy potwierdzić twojej tożsamości."
+    # Wrong e-mail and wrong password get the same message, so it does not
+    # reveal which addresses are registered.
+    if code == "invalid_credentials":
+        return ACCOUNT_NOT_FOUND
+    return "Nie możemy potwierdzić twojej tożsamości."
 
 
 def localized_message(message: str | None) -> str:

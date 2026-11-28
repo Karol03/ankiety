@@ -252,5 +252,6 @@ test("list question without search shows all options and no search field", async
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.locator(".list-choose-option")).toHaveCount(3);
+  await expect(page.getByText("Wybierz jedno")).toBeVisible();
   await expect(page.getByLabel("Utwór — wyszukiwanie")).toHaveCount(0);
 });

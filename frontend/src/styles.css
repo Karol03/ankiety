@@ -1618,3 +1618,9 @@ select.unit-addon-select {
   font: inherit;
   cursor: pointer;
 }
+
+.question-hint {
+  margin: -6px 0 12px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}

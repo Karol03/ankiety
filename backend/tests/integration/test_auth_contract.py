@@ -176,7 +176,7 @@ def test_weak_password_rejected_and_ordering(client):
     weak = _register(client, "bella_k@test.local", name="Bella", password="password123")
     assert weak.status_code == 422
     assert weak.json()["code"] == "weak_password"
-    assert weak.json()["message"] == "Podane hasło jest już używane"
+    assert weak.json()["message"] == "Hasło jest zbyt proste"
     assert _register(client, "anna_k@test.local").status_code == 201
     # name duplicate is reported before a weak password
     assert _register(client, "x_k@test.local", name="Xavier", password="password123").json()["code"] == "name_exists"
@@ -190,7 +190,7 @@ def test_registration_then_login_and_wrong_password(client):
     missing = client.post("/api/auth/login", json={"identifier": "nobody@test.local", "password": "Wrong-Horse-Battery-9"}, headers=auth_headers(client))
     assert bad.status_code == missing.status_code == 401
     assert bad.json() == missing.json()
-    assert bad.json()["message"] == "Nie możemy potwierdzić twojej tożsamości."
+    assert bad.json()["message"] == "Konto nie istnieje"
 
 
 def test_login_accepts_email_only(client):

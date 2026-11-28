@@ -29,6 +29,7 @@ export default function QuestionField({
     return (
       <fieldset className="question field question-group">
         <legend className="field-label"><Prompt question={question} /></legend>
+        {format.kind === "list-choose" && <p className="question-hint">{pl.survey.chooseOne}</p>}
         {format.kind === "choice" ? <ChoiceInput question={question} value={value} onChange={onChange} />
           : format.kind === "scale" ? <ScaleInput question={question} value={value} onChange={onChange} />
           : <ListChooseInput question={question} value={value} onChange={onChange} />}
