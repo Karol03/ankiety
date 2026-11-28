@@ -142,7 +142,7 @@ def test_statistics_aggregate_all_response_kinds_and_zero_counts(client):
     summaries = {item["question_id"]: item for item in result["question_summaries"]}
     assert summaries["choice-q"]["distribution"] == {"Yes": 1, "No": 0, "Maybe": 0}
     assert summaries["scale-q"]["distribution"] == {"1": 0, "2": 1, "3": 0}
-    assert summaries["number-q"]["numeric"]["average"] == 10
+    assert [entry["value"] for entry in summaries["number-q"]["values"]] == [10]
 
 
 def test_statistics_numeric_single_and_multi_unit(client):
@@ -179,9 +179,9 @@ def test_statistics_numeric_single_and_multi_unit(client):
     ).cookies.get("survey_csrf")
     result = client.post("/api/admin/statistics/refresh", headers={"X-CSRF-Token": csrf}).json()
     summaries = {item["question_id"]: item for item in result["question_summaries"]}
-    assert summaries["kg-q"]["unit"] == "kg" and summaries["kg-q"]["numeric"]["average"] == 70
+    assert summaries["kg-q"]["values"] == [{"value": 70, "unit": "kg"}]
     assert summaries["time-q"]["units"] == ["seconds", "minutes"]
-    assert summaries["time-q"]["by_unit"]["seconds"]["count"] == 1
+    assert summaries["time-q"]["values"] == [{"value": 30, "unit": "seconds"}]
 
 
 def test_statistics_returns_unavailable_when_database_is_unavailable(monkeypatch):

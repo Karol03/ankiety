@@ -53,7 +53,7 @@ test("administrator sees a retryable statistics error", async ({ page }) => {
   await expect(page.getByText("Statystyki są tymczasowo niedostępne. Odśwież bez zastępowania bieżącego widoku.")).toBeVisible();
 });
 
-test("administrator sees units and per-unit split in statistics", async ({ page }) => {
+test("administrator sees entered numbers with units and no min/max/average", async ({ page }) => {
   await mockAdmin(page);
   await page.unroute("**/api/admin/statistics");
   await page.route("**/api/admin/statistics", (route) => route.fulfill({
@@ -61,16 +61,18 @@ test("administrator sees units and per-unit split in statistics", async ({ page 
       id: "snapshot", state: "ready", dataset_as_of: "now", extracted_at: "now",
       headline: { event_context: "Current event", invited_count: 2, submission_count: 2, completed_count: 2, incomplete_count: 0, completion_rate: 1 },
       question_summaries: [
-        { question_id: "q1", question_revision: 1, prompt: "Weight", kind: "number", response_count: 1, missing_count: 0, unit: "kg", numeric: { count: 1, minimum: 70, maximum: 70, average: 70 } },
-        { question_id: "q2", question_revision: 1, prompt: "Time", kind: "number", response_count: 2, missing_count: 0, units: ["seconds", "minutes"], by_unit: { seconds: { count: 1, minimum: 30, maximum: 30, average: 30 }, minutes: { count: 1, minimum: 2, maximum: 2, average: 2 } } },
+        { question_id: "q1", question_revision: 1, prompt: "Weight", kind: "number", response_count: 1, missing_count: 0, units: ["kg"], values: [{ value: 70, unit: "kg" }] },
+        { question_id: "q2", question_revision: 1, prompt: "Time", kind: "number", response_count: 2, missing_count: 0, units: ["seconds", "minutes"], values: [{ value: 30, unit: "seconds" }, { value: 2, unit: "minutes" }] },
       ],
     },
   }));
   await page.goto("/panel");
   await page.getByRole("button", { name: "Statystyki" }).click();
-  await expect(page.getByText(/Średnia 70\.00 kg/)).toBeVisible();
-  await expect(page.getByText(/seconds: 1 odpowiedzi/)).toBeVisible();
-  await expect(page.getByText(/minutes: 1 odpowiedzi/)).toBeVisible();
+  const lists = page.getByRole("list", { name: "Wpisane liczby" });
+  await expect(lists.nth(0).getByRole("listitem")).toHaveText(["70 kg"]);
+  await expect(lists.nth(1).getByRole("listitem")).toHaveText(["30 seconds", "2 minutes"]);
+  // No min / max / average for numbers: units can differ between answers.
+  await expect(page.getByText(/Min\.|Maks\.|Średnia/)).toHaveCount(0);
 });
 
 test("administrator sees per-question statistics by question type", async ({ page }) => {
@@ -85,7 +87,7 @@ test("administrator sees per-question statistics by question type", async ({ pag
       question_summaries: [
         { question_id: "s", question_revision: 1, prompt: "Ocena", kind: "scale", response_count: 3, missing_count: 0, distribution: { "1": 0, "2": 1, "3": 2 } },
         { question_id: "l", question_revision: 1, prompt: "Utwór", kind: "list-choose", response_count: 105, missing_count: 0, distribution: options },
-        { question_id: "n", question_revision: 1, prompt: "Waga", kind: "number", response_count: 2, missing_count: 1, unit: "kg", values: [{ value: 70, unit: "kg" }, { value: 82.5, unit: "kg" }], numeric: { count: 2, minimum: 70, maximum: 82.5, average: 76.25 } },
+        { question_id: "n", question_revision: 1, prompt: "Waga", kind: "number", response_count: 2, missing_count: 1, unit: "kg", values: [{ value: 70, unit: "kg" }, { value: 82.5, unit: "kg" }] },
         { question_id: "t", question_revision: 1, prompt: "Uwagi", kind: "text", response_count: 12, missing_count: 0, responses: texts },
       ],
     },

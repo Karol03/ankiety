@@ -36,20 +36,12 @@ def render_html(snapshot: dict[str, Any], narrative: dict[str, Any]) -> str:
     for summary in snapshot["question_summaries"]:
         details = ""
         if summary["kind"] == "number":
-            numeric = summary.get("numeric", {})
-            if summary.get("by_unit"):
-                details = "".join(
-                    f"<p>{html.escape(unit)}: {stats.get('count', 0)} odpowiedzi · "
-                    f"min. {stats.get('minimum', '—')} · maks. {stats.get('maximum', '—')} · "
-                    f"średnia {stats.get('average', '—')}</p>"
-                    for unit, stats in summary["by_unit"].items()
-                )
-            else:
-                details = (
-                    f"<p>{numeric.get('count', 0)} odpowiedzi · "
-                    f"min. {numeric.get('minimum', '—')} · maks. {numeric.get('maximum', '—')} · "
-                    f"średnia {numeric.get('average', '—')} {html.escape(summary.get('unit') or '')}</p>"
-                )
+            values = summary.get("values") or []
+            details = (
+                "<p>" + ", ".join(
+                    html.escape(f"{entry['value']} {entry.get('unit') or ''}".strip()) for entry in values
+                ) + "</p>"
+            ) if values else ""
         elif summary["kind"] == "text":
             details = f"<p>{summary.get('text', {}).get('count', 0)} odpowiedzi</p>"
         sections.append(

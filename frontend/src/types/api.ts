@@ -59,13 +59,11 @@ export type QuestionSummary = {
   response_count: number;
   missing_count: number;
   distribution?: Record<string, number>;
-  numeric?: { count: number; minimum: number | null; maximum: number | null; average: number | null };
   text?: { count: number; max_length: number };
   responses?: string[];
   values?: Array<{ value: number; unit: string | null }>;
   unit?: string | null;
   units?: string[];
-  by_unit?: Record<string, { count: number; minimum: number | null; maximum: number | null; average: number | null }>;
 };
 
 export type PresentationResult = {

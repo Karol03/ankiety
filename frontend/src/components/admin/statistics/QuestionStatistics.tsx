@@ -10,8 +10,6 @@ const KIND_LABELS: Record<string, string> = {
   "list-choose": "Lista wyboru",
 };
 
-const formatNumber = (value: number | null | undefined) =>
-  value == null ? "—" : String(value);
 
 function ListChooseTable({ distribution }: { distribution: Record<string, number> }) {
   const rows = Object.entries(distribution).filter(([, count]) => count > 0);
@@ -40,12 +38,6 @@ function NumberValues({ summary }: { summary: QuestionSummary }) {
     <ul className="stats-number-list" aria-label="Wpisane liczby">
       {values.map((entry, index) => <li key={index}>{entry.value}{entry.unit ? ` ${entry.unit}` : ""}</li>)}
     </ul>
-    {summary.numeric && summary.numeric.count > 0 && <p className="stats-aggregate">
-      Min. {formatNumber(summary.numeric.minimum)} · Maks. {formatNumber(summary.numeric.maximum)} · Średnia {summary.numeric.average?.toFixed(2) ?? "—"} {summary.unit ?? ""}
-    </p>}
-    {summary.by_unit && Object.entries(summary.by_unit).filter(([, stats]) => stats.count > 0).map(([unit, stats]) => <p className="stats-aggregate" key={unit}>
-      {unit}: {stats.count} odpowiedzi · Min. {formatNumber(stats.minimum)} · Maks. {formatNumber(stats.maximum)} · Średnia {stats.average?.toFixed(2) ?? "—"} {unit}
-    </p>)}
   </>;
 }
 

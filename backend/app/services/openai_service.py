@@ -48,7 +48,7 @@ def generate_narrative(snapshot: dict[str, Any]) -> dict[str, Any]:
                 "response_count": item["response_count"],
                 "missing_count": item["missing_count"],
                 "distribution": item.get("distribution"),
-                "numeric": item.get("numeric"),
+                "number_values": item.get("values") if item["kind"] == "number" else None,
                 "text": item.get("text"),
             }
             for item in snapshot["question_summaries"]

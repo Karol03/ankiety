@@ -84,17 +84,17 @@ def test_number_answer_range_and_units():
     validate_response({"kind": "number"}, -999)
 
 
-def test_number_statistics_split_by_unit():
+def test_number_statistics_list_values_with_units():
     from app.services.statistics_service import _summarize_question
 
     summary = _summarize_question(
         "q", "Weight", 1, NUMBER,
         [{"value": 40, "unit": "kg"}, {"value": 60, "unit": "kg"}, {"value": 100, "unit": "lb"}], 3,
     )
-    assert summary["by_unit"]["kg"]["average"] == 50
-    assert summary["by_unit"]["lb"]["count"] == 1
+    assert summary["values"] == [{"value": 40, "unit": "kg"}, {"value": 60, "unit": "kg"}, {"value": 100, "unit": "lb"}]
+    assert "numeric" not in summary and "by_unit" not in summary
     single = _summarize_question("q", "W", 1, {"kind": "number", "unit": "kg"}, [1, 3], 2)
-    assert single["numeric"]["average"] == 2 and single["unit"] == "kg"
+    assert single["values"] == [{"value": 1, "unit": "kg"}, {"value": 3, "unit": "kg"}] and single["units"] == ["kg"]
 
 
 def test_statistics_keep_stored_answers_after_config_change():
@@ -102,4 +102,4 @@ def test_statistics_keep_stored_answers_after_config_change():
 
     changed = {"kind": "number", "unit": "kg", "min": 100, "max": 200}
     summary = _summarize_question("q", "W", 1, changed, [10, 20], 2)
-    assert summary["numeric"]["count"] == 2 and summary["numeric"]["average"] == 15
+    assert [entry["value"] for entry in summary["values"]] == [10, 20]

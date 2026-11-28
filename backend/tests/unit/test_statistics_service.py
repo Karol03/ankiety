@@ -56,6 +56,6 @@ def test_summarize_question_calculates_scale_numeric_and_text_values():
     number = _summarize_question("number", "Number", 1, {"kind": "number", "unit": "kg"}, [2, 4], 2)
     text = _summarize_question("text", "Text", 1, {"kind": "text", "max_length": 100}, ["a", "b"], 3)
     assert scale["distribution"] == {"1": 1, "2": 0, "3": 1}
-    assert number["numeric"] == {"count": 2, "minimum": 2.0, "maximum": 4.0, "average": 3.0}
-    assert number["unit"] == "kg"
+    assert number["values"] == [{"value": 2, "unit": "kg"}, {"value": 4, "unit": "kg"}]
+    assert "numeric" not in number
     assert text["text"] == {"count": 2, "max_length": 100}

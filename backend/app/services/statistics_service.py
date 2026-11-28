@@ -99,15 +99,8 @@ def _summarize_question(
         counts = _count(values, [])
         summary["distribution"] = dict(sorted(counts.items(), key=lambda item: (-item[1], item[0].casefold())))
     elif kind == "number":
-        def aggregate(numbers: list[float]) -> dict[str, Any]:
-            return {
-                "count": len(numbers),
-                "minimum": min(numbers) if numbers else None,
-                "maximum": max(numbers) if numbers else None,
-                "average": sum(numbers) / len(numbers) if numbers else None,
-            }
-
-        units = response_format.get("units") or []
+        # Listed as entered, with units. No min / max / average: participants
+        # may answer in different units, so those would mix incomparable values.
         entries: list[dict[str, Any]] = []
         for value in values:
             if isinstance(value, dict) and _is_number(value.get("value")):
@@ -115,15 +108,9 @@ def _summarize_question(
             elif _is_number(value):
                 entries.append({"value": value, "unit": response_format.get("unit")})
         summary["values"] = entries
-        if len(units) >= 2:
-            summary["units"] = units
-            summary["by_unit"] = {
-                unit: aggregate([float(e["value"]) for e in entries if e["unit"] == unit])
-                for unit in units
-            }
-        else:
-            summary["unit"] = response_format.get("unit")
-            summary["numeric"] = aggregate([float(e["value"]) for e in entries])
+        summary["units"] = response_format.get("units") or (
+            [response_format["unit"]] if response_format.get("unit") else []
+        )
     elif kind == "text":
         responses = [value for value in values if isinstance(value, str)]
         summary["responses"] = responses
