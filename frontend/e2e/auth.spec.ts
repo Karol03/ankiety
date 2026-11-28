@@ -119,3 +119,37 @@ test("form loaded while open shows the closed message when submit is refused", a
   await expect(page.getByRole("alert")).toHaveText(message);
   await expect(page.getByRole("button", { name: "Utwórz konto" })).toBeDisabled();
 });
+
+test.describe("/rejestracja", () => {
+  async function mockGuest(page: import("@playwright/test").Page, open = true) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route("**/api/auth/csrf", (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+    await page.route("**/api/auth/me", (route) => route.fulfill({ status: 401, json: { message: "Uwierzytelnienie jest wymagane" } }));
+    await page.route("**/api/auth/registration-status", (route) => route.fulfill({
+      json: open ? { open: true, open_until: null, message: null } : { open: false, open_until: null, message: "Rejestracja jest zamknięta." },
+    }));
+  }
+
+  test("opens the registration form directly", async ({ page }) => {
+    await mockGuest(page);
+    await page.goto("/rejestracja");
+    await expect(page.getByRole("heading", { name: "Utwórz konto" })).toBeVisible();
+    await expect(page.getByLabel("Imię", { exact: true })).toBeVisible();
+  });
+
+  test("keeps the address in sync with the form and supports the back button", async ({ page }) => {
+    await mockGuest(page);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Utwórz konto" }).click();
+    await expect(page).toHaveURL(/\/rejestracja$/);
+    await page.goBack();
+    await expect(page.getByRole("heading", { name: "Zaloguj się" })).toBeVisible();
+    await expect(page).not.toHaveURL(/rejestracja/);
+  });
+
+  test("shows the closed message when registration is closed", async ({ page }) => {
+    await mockGuest(page, false);
+    await page.goto("/rejestracja");
+    await expect(page.getByRole("alert")).toHaveText("Rejestracja jest zamknięta.");
+  });
+});
