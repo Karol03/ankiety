@@ -5,6 +5,7 @@ import { numberFormatPayload } from "../../components/survey/responseFormats";
 import { parseListChooseFile } from "../../components/admin/listImport";
 import { pl } from "../../i18n/pl";
 import DeleteQuestionDialog from "../../components/admin/DeleteQuestionDialog";
+import ScriptEnvironmentNote from "../../components/admin/ScriptEnvironmentNote";
 
 type Format = AdminResponseFormat["kind"];
 
@@ -47,6 +48,7 @@ export default function AdminQuestionsPage() {
   const [scaleMaxLabel, setScaleMaxLabel] = useState("");
   const [required, setRequired] = useState(true);
   const [script, setScript] = useState("");
+  const [searchable, setSearchable] = useState(true);
   const [error, setError] = useState("");
   const [formError, setFormError] = useState("");
   const [message, setMessage] = useState("");
@@ -120,6 +122,7 @@ export default function AdminQuestionsPage() {
     setScaleMin(1); setScaleMax(5); setScaleMinLabel(""); setScaleMaxLabel("");
     setRequired(true);
     setScript("");
+    setSearchable(true);
     setSelectedFileName("");
   }
 
@@ -133,7 +136,10 @@ export default function AdminQuestionsPage() {
     setSelectedFileName("");
     setOptions("");
     const responseFormat = question.response_format;
-    if (responseFormat.kind === "list-choose") setOptions(responseFormat.options.join("\n"));
+    if (responseFormat.kind === "list-choose") {
+      setOptions(responseFormat.options.join("\n"));
+      setSearchable(responseFormat.searchable !== false);
+    }
     else if (responseFormat.kind === "choice") setOptions(responseFormat.options.join("\n"));
     else if (responseFormat.kind === "text") setMaxLength(responseFormat.max_length);
     else if (responseFormat.kind === "number") {
@@ -209,7 +215,9 @@ export default function AdminQuestionsPage() {
       }
       const payload = {
         prompt,
-        response_format: format === "choice" || format === "list-choose"
+        response_format: format === "list-choose"
+          ? { kind: format, options: optionLabels, searchable }
+          : format === "choice"
           ? { kind: format, options: optionLabels }
           : format === "text"
             ? { kind: format, max_length: maxLength }
@@ -321,6 +329,10 @@ export default function AdminQuestionsPage() {
         <small className="field-help">{pl.admin.importListHelp}</small>
         {selectedFileName && <span role="status">{pl.admin.selectedFile}: {selectedFileName}</span>}
       </label>
+      <label className="checkbox-field">
+        <input type="checkbox" checked={searchable} onChange={(e) => setSearchable(e.target.checked)} />
+        <span>Pokaż pole wyszukiwania</span>
+      </label>
       {optionsError && <p className="message error" role="alert">{optionsError}</p>}
     </>}
 
@@ -340,6 +352,7 @@ export default function AdminQuestionsPage() {
         Skrypt uruchamia się po każdej odpowiedzi na to pytanie. Odpowiedź uczestnika jest dostępna w zmiennej <code>answer</code>.
         Wynik (print) i błędy są widoczne w profilu uczestnika. {script.length} / {MAX_SCRIPT_LENGTH}
       </small>
+      <ScriptEnvironmentNote />
     </label>
 
     {formError && <p className="error question-editor-error" role="alert">{formError}</p>}

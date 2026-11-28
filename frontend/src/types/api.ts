@@ -32,7 +32,7 @@ export type AdminResponseFormat =
   | { kind: "number"; unit?: string | null; units?: string[] | null; min?: number | null; max?: number | null }
   | { kind: "scale"; min: number; max: number; min_label?: string | null; max_label?: string | null }
   | { kind: "choice"; options: string[] }
-  | { kind: "list-choose"; options: string[] };
+  | { kind: "list-choose"; options: string[]; searchable?: boolean };
 
 export type StatisticsSnapshot = {
   id: string | null;

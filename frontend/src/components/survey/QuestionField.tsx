@@ -102,14 +102,14 @@ function ListChooseInput({ question, value, onChange }: { question: Question; va
   const visibleOptions = format.options.filter((option) => option.toLocaleLowerCase().includes(normalizedSearch));
   return (
     <div className="list-choose-field">
-      <input
+      {format.searchable !== false && <input
         className="control"
         aria-label={`${question.prompt} — wyszukiwanie`}
         placeholder={pl.survey.searchOptions}
         type="search"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
-      />
+      />}
       <div className="list-choose-options" role="radiogroup" aria-label={`${question.prompt} — opcje`}>
         {visibleOptions.map((option) => (
           <label className={`list-choose-option${value === option ? " is-selected" : ""}`} key={option}>

@@ -17,6 +17,7 @@ from app.schemas.statistics import (
 )
 from app.schemas.survey import AdminPageResponse
 from app.services import registration_service
+from app.services.question_script_service import script_environment
 from app.services.admin_service import (
     create_question,
     delete_question,
@@ -133,6 +134,12 @@ def question(data: QuestionCreate, session: dict = Depends(current_session)) -> 
         return create_question(data.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/scripts/environment")
+def scripts_environment(session: dict = Depends(current_session)) -> dict:
+    require_admin(session)
+    return script_environment()
 
 
 @router.put("/questions/order")

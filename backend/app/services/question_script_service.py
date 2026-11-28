@@ -12,9 +12,11 @@ from __future__ import annotations
 
 import json
 import os
+import platform
 import subprocess
 import sys
 from datetime import UTC, datetime
+from importlib import metadata
 from typing import Any
 
 from app.db.connection import get_connection, transaction
@@ -22,6 +24,13 @@ from app.db.connection import get_connection, transaction
 MAX_SCRIPT_LENGTH = 5000
 SCRIPT_TIMEOUT_SECONDS = float(os.getenv("QUESTION_SCRIPT_TIMEOUT_SECONDS", "10"))
 MAX_CAPTURED_OUTPUT = 10000
+
+# Third-party libraries installed for scripts (declared in pyproject.toml),
+# shown to administrators next to the script editor.
+SCRIPT_LIBRARIES = {
+    "requests": "Zapytania HTTP (GET/POST, JSON, nagłówki)",
+    "httpx": "Zapytania HTTP, także asynchroniczne",
+}
 
 # Reads {"script": ..., "answer": ...} from stdin and runs the script with
 # ``answer`` as its only injected name.
@@ -49,7 +58,10 @@ def run_script(script: str, answer: Any) -> dict[str, str]:
     """Run one script for one answer and return its status, output and error."""
     try:
         completed = subprocess.run(
-            [sys.executable, "-I", "-c", _RUNNER],
+            # -E: ignore PYTHON* variables; -P: don't put the working directory
+            # on sys.path. Unlike -I this keeps the same site-packages as the
+            # backend, so the libraries in SCRIPT_LIBRARIES can be imported.
+            [sys.executable, "-E", "-P", "-c", _RUNNER],
             input=json.dumps({"script": script, "answer": answer}),
             capture_output=True,
             text=True,
@@ -114,3 +126,20 @@ def _text(value: str | bytes | None) -> str:
 
 def _clip(value: str) -> str:
     return value if len(value) <= MAX_CAPTURED_OUTPUT else value[:MAX_CAPTURED_OUTPUT] + "\n… (output truncated)"
+
+
+def script_environment() -> dict[str, Any]:
+    """What a question script can use: Python version, the installed
+    third-party libraries and the limits it runs under."""
+    libraries = []
+    for name, description in SCRIPT_LIBRARIES.items():
+        try:
+            version = metadata.version(name)
+        except metadata.PackageNotFoundError:
+            continue
+        libraries.append({"name": name, "version": version, "description": description})
+    return {
+        "python_version": platform.python_version(),
+        "libraries": libraries,
+        "timeout_seconds": SCRIPT_TIMEOUT_SECONDS,
+    }

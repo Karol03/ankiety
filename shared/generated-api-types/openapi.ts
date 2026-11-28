@@ -251,6 +251,11 @@ export interface components {
             kind: "list-choose";
             /** Options */
             options: string[];
+            /**
+             * Searchable
+             * @default true
+             */
+            searchable?: boolean;
         };
         /** Credentials */
         Credentials: {

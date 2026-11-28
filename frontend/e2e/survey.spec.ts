@@ -239,3 +239,18 @@ test("participant answers scale, text and list questions with mobile controls", 
   await expect(page.getByRole("heading", { name: "Dziękujemy za zaangażowanie" })).toBeVisible();
   expect(submitted).toEqual([4, "Pierwsza linia\nDruga linia", "Toto - Africa"]);
 });
+
+test("list question without search shows all options and no search field", async ({ page }) => {
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({
+    json: { account: { id: "p1", identifier: "p@example.test", role: "participant" }, next: { status: "in_progress", page_id: "page-1", total_pages: 1 } },
+  }));
+  await page.route("**/api/survey/pages/page-1", async (route) => route.fulfill({
+    json: { id: "page-1", position: 1, title: "x", revision: 1, question_number: 1, total_questions: 1,
+      questions: [{ id: "l", position: 1, prompt: "Utwór", response_format: { kind: "list-choose", options: ["A", "B", "C"], searchable: false }, required: true, revision: 1 }] },
+  }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator(".list-choose-option")).toHaveCount(3);
+  await expect(page.getByLabel("Utwór — wyszukiwanie")).toHaveCount(0);
+});

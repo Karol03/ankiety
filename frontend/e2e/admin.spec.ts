@@ -142,13 +142,15 @@ test("administrator can edit an existing list-choose question", async ({ page })
   await page.route("**/api/admin/questions/q1", async (route) => {
     expect(route.request().method()).toBe("PUT");
     const body = route.request().postDataJSON();
-    expect(body.response_format).toEqual({ kind: "list-choose", options: ["Beta", "Gamma"] });
+    expect(body.response_format).toEqual({ kind: "list-choose", options: ["Beta", "Gamma"], searchable: false });
     await route.fulfill({ status: 200, json: { id: "q1", revision: 2, ...body } });
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Otwórz administrację" }).click();
   await page.getByRole("button", { name: "Preference", exact: true }).click();
   await page.getByLabel("Opcje listy").fill("Beta\nGamma");
+  await expect(page.getByLabel("Pokaż pole wyszukiwania")).toBeChecked();
+  await page.getByLabel("Pokaż pole wyszukiwania").uncheck();
   await page.getByRole("button", { name: "Zapisz zmiany" }).click();
   await expect(page.getByText("Pytanie zostało zaktualizowane.")).toBeVisible();
 });
@@ -167,7 +169,7 @@ test("administrator can import ordered list-choose options from a txt file", asy
       return;
     }
     const body = route.request().postDataJSON();
-    expect(body.response_format).toEqual({ kind: "list-choose", options: ["Alpha", "Beta", "Gamma"] });
+    expect(body.response_format).toEqual({ kind: "list-choose", options: ["Alpha", "Beta", "Gamma"], searchable: true });
     await route.fulfill({ status: 201, json: { id: "q1", revision: 1, ...body } });
   });
   await page.goto("/");

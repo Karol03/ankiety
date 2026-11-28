@@ -1488,3 +1488,86 @@ textarea.text-answer {
 .scale-labels span:last-child {
   text-align: right;
 }
+
+.script-environment {
+  border: 1px solid var(--stone);
+  background: rgba(255, 255, 255, 0.4);
+  font-size: 0.85rem;
+}
+
+.script-environment summary {
+  padding: 8px 12px;
+  color: var(--forest);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.script-environment ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 12px 12px 30px;
+  color: var(--charcoal);
+}
+
+.script-environment code {
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+}
+
+/* Participant: number with its unit on the right, in one row */
+
+.number-field {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+}
+
+.number-field > input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.number-field > input:has(+ .unit-addon) {
+  border-right: 0;
+}
+
+.unit-addon {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  width: auto;
+  min-width: 56px;
+  max-width: 45%;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--stone);
+  border-radius: 0;
+  background: var(--stone);
+  color: var(--forest);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+select.unit-addon-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: none;
+  text-align: center;
+  text-align-last: center;
+  cursor: pointer;
+}
+
+.number-field > input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.number-field > input[type="number"]::-webkit-outer-spin-button,
+.number-field > input[type="number"]::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}

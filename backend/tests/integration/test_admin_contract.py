@@ -45,13 +45,13 @@ def test_admin_can_create_ordered_list_choose_question(client):
         },
     )
     assert response.status_code == 201
-    assert response.json()["response_format"] == {"kind": "list-choose", "options": ["Alpha", "Beta"]}
+    assert response.json()["response_format"] == {"kind": "list-choose", "options": ["Alpha", "Beta"], "searchable": True}
     assert response.json()["required"] is False
 
     question_id = response.json()["id"]
     listed = client.get("/api/admin/questions")
     assert listed.status_code == 200
-    assert listed.json()[-1]["response_format"] == {"kind": "list-choose", "options": ["Alpha", "Beta"]}
+    assert listed.json()[-1]["response_format"] == {"kind": "list-choose", "options": ["Alpha", "Beta"], "searchable": True}
     updated = client.put(
         f"/api/admin/questions/{question_id}",
         headers={"X-CSRF-Token": login.cookies.get("survey_csrf")},
@@ -59,12 +59,12 @@ def test_admin_can_create_ordered_list_choose_question(client):
             "page_id": "page-2",
             "position": 1,
             "prompt": "Updated preference",
-            "response_format": {"kind": "list-choose", "options": ["Beta", "Gamma"]},
+            "response_format": {"kind": "list-choose", "options": ["Beta", "Gamma"], "searchable": False},
             "required": True,
         },
     )
     assert updated.status_code == 200
-    assert updated.json()["response_format"] == {"kind": "list-choose", "options": ["Beta", "Gamma"]}
+    assert updated.json()["response_format"] == {"kind": "list-choose", "options": ["Beta", "Gamma"], "searchable": False}
     assert updated.json()["required"] is True
 
 

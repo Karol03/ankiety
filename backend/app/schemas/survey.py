@@ -85,6 +85,9 @@ class ChoiceResponseFormat(BaseModel):
 class ListChooseResponseFormat(BaseModel):
     kind: Literal["list-choose"]
     options: list[str] = Field(min_length=1, max_length=LIST_CHOOSE_MAX_OPTIONS)
+    # Show the search field above the options (questions saved before this
+    # setting existed have no key and keep the search field).
+    searchable: bool = True
 
     @model_validator(mode="after")
     def normalize_options(self) -> "ListChooseResponseFormat":

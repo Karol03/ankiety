@@ -125,3 +125,19 @@ def test_script_timeout(monkeypatch):
 def test_script_sees_only_answer():
     result = question_script_service.run_script("print(sorted(k for k in globals() if not k.startswith('__')))", "Ala")
     assert result == {"status": "succeeded", "output": "['answer']\n", "error": ""}
+
+
+def test_script_can_import_web_libraries():
+    result = question_script_service.run_script(
+        "import requests, httpx\nprint(requests.__name__, httpx.__name__, answer)", "x"
+    )
+    assert result == {"status": "succeeded", "output": "requests httpx x\n", "error": ""}
+
+
+def test_admin_sees_available_script_libraries(client):
+    assert client.get("/api/admin/scripts/environment").status_code in (401, 403)
+    _admin_headers(client)
+    environment = client.get("/api/admin/scripts/environment").json()
+    assert {library["name"] for library in environment["libraries"]} == {"requests", "httpx"}
+    assert environment["python_version"].startswith("3.")
+    assert environment["timeout_seconds"] > 0
