@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from app.db.connection import get_connection, transaction
 from app.services.openai_service import PresentationGenerationError, generate_narrative
 from app.services.pdf_service import render_pdf
+from app.services.report_settings_service import get_settings as get_report_settings
 from app.services.statistics_service import get_snapshot
 
 _PRESENTATION_TTL_SECONDS = 15 * 60
@@ -42,8 +43,9 @@ def create_presentation(snapshot_id: str) -> dict[str, str]:
             (job_id, snapshot_id, now),
         )
     try:
-        narrative = generate_narrative(snapshot)
-        pdf_bytes = render_pdf(snapshot, narrative)
+        settings = get_report_settings()
+        narrative = generate_narrative(snapshot, settings)
+        pdf_bytes = render_pdf(snapshot, narrative, include_raw_data=settings["include_raw_data"])
         now_timestamp = datetime.now(UTC).timestamp()
         _prune_presentations(now_timestamp)
         _PRESENTATIONS[job_id] = (pdf_bytes, "statistics-presentation.pdf", now_timestamp)

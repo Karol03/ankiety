@@ -20,7 +20,12 @@ def _distribution(summary: dict[str, Any]) -> str:
     return f"<div class='chart'>{bars}</div><table><thead><tr><th>Odpowiedź</th><th>Liczba</th></tr></thead><tbody>{rows}</tbody></table>"
 
 
-def render_html(snapshot: dict[str, Any], narrative: dict[str, Any]) -> str:
+def _paragraphs(text: str) -> str:
+    parts = [part.strip() for part in str(text).split("\n\n") if part.strip()]
+    return "".join(f"<p>{html.escape(part).replace(chr(10), '<br>')}</p>" for part in parts)
+
+
+def render_html(snapshot: dict[str, Any], narrative: dict[str, Any], include_raw_data: bool = True) -> str:
     headline = snapshot["headline"]
     kind_labels = {"text": "Tekst", "number": "Liczba", "choice": "Wybór", "list-choose": "Lista wyboru", "scale": "Skala"}
     cards = "".join(
@@ -51,6 +56,16 @@ def render_html(snapshot: dict[str, Any], narrative: dict[str, Any]) -> str:
             f"{details}{_distribution(summary)}</section>"
         )
     observations = "".join(f"<li>{html.escape(str(item))}</li>" for item in narrative.get("observations", []))
+    report_sections = "".join(
+        f"<article class='report-section'><h2>{html.escape(str(section.get('heading', '')))}</h2>{_paragraphs(section.get('body', ''))}</article>"
+        for section in narrative.get("sections", [])
+        if isinstance(section, dict)
+    )
+    takeaways = f"<div class='takeaways'><h2>Najważniejsze wnioski</h2><ul>{observations}</ul></div>" if observations else ""
+    appendix = (
+        "<div class='appendix'><div class='eyebrow'>Załącznik</div><h2>Dane szczegółowe</h2>" + "".join(sections) + "</div>"
+        if include_raw_data and sections else ""
+    )
     return f"""<!doctype html>
 <html><head><meta charset="utf-8"><style>
 @page {{ size: A4; margin: 22mm 18mm; }}
@@ -65,6 +80,10 @@ section {{ break-inside: avoid; border-top: 1px solid #DED8CA; padding: 14px 0; 
 table {{ border-collapse: collapse; width: 100%; margin-top: 8px; }} th, td {{ text-align: left; padding: 5px; border-bottom: 1px solid #DED8CA; }}
 th {{ color: #18382D; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }}
 .caption {{ color: #6f5f3d; font-size: 10px; }}
+.report-section {{ margin: 18px 0; }} .report-section h2 {{ font-size: 20px; }}
+.takeaways {{ margin: 22px 0; padding: 12px 16px; border-left: 3px solid #B49A68; background: #EFEADF; }}
+.takeaways h2 {{ font-size: 16px; margin-top: 0; }}
+.appendix {{ break-before: page; }}
 .chart {{ margin: 10px 0; }} .bar-row {{ display: flex; align-items: center; gap: 6px; margin: 3px 0; font-size: 9px; }}
 .bar-row > span {{ width: 90px; overflow-wrap: anywhere; }} .bar {{ height: 8px; background: #18382D; min-width: 1px; }} .bar-row strong {{ color: #18382D; }}
 </style></head><body>
@@ -73,15 +92,16 @@ th {{ color: #18382D; font-size: 10px; text-transform: uppercase; letter-spacing
 <p class="caption">{html.escape(str(headline.get('event_context', 'Bieżące wydarzenie')))}</p>
 <p class="caption">Utworzono {html.escape(str(snapshot.get('extracted_at', '')))}</p>
 <div class="rule"></div><div class="metrics">{cards}</div>
-<p>{html.escape(str(narrative.get('introduction', '')))}</p>
-<ul>{observations}</ul>
-{''.join(sections)}
+{_paragraphs(narrative.get('introduction', ''))}
+{report_sections}
+{takeaways}
+{appendix}
 </body></html>"""
 
 
-def render_pdf(snapshot: dict[str, Any], narrative: dict[str, Any]) -> bytes:
+def render_pdf(snapshot: dict[str, Any], narrative: dict[str, Any], include_raw_data: bool = True) -> bytes:
     try:
         from weasyprint import HTML  # type: ignore[import-untyped]
     except (ImportError, OSError) as exc:
         raise RuntimeError("PDF renderer is unavailable") from exc
-    return HTML(string=render_html(snapshot, narrative)).write_pdf()
+    return HTML(string=render_html(snapshot, narrative, include_raw_data)).write_pdf()

@@ -69,6 +69,7 @@ _TRANSLATIONS = {
     "Participant data is temporarily unavailable": "Dane uczestników są tymczasowo niedostępne. Spróbuj ponownie",
     "Participant not found": "Nie znaleziono uczestnika",
     "Response not found": "Nie znaleziono odpowiedzi",
+    "Report instructions must be at most 8,000 characters": "Instrukcje raportu mogą mieć najwyżej 8000 znaków",
     "PDF renderer is unavailable": "Generator PDF jest niedostępny",
     "Idempotency key was reused with a different payload": "Klucz idempotencji został użyty ponownie z innym ładunkiem",
     "Survey page has changed; reload before submitting": "Strona ankiety zmieniła się. Odśwież ją przed wysłaniem",

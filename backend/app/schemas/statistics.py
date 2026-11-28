@@ -19,3 +19,13 @@ class PresentationResponse(BaseModel):
     state: Literal["ready", "failed"]
     download_url: str | None = None
     error: str | None = None
+
+
+class ReportSettings(BaseModel):
+    instructions: str = Field(default="", max_length=8000)
+    include_text_answers: bool = False
+    include_raw_data: bool = True
+
+
+class ReportSettingsResponse(ReportSettings):
+    updated_at: str | None = None

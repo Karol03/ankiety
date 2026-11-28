@@ -272,7 +272,7 @@ test("administrator schedules registration with date and time pickers", async ({
   await page.getByLabel("Data i godzina otwarcia").fill("2031-05-10T18:00");
   await page.getByLabel("Data i godzina zamknięcia").fill("2031-05-10T16:00");
   await page.getByRole("button", { name: "Zastosuj" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Otwarcie musi nastąpić przed zamknięciem.");
+  await expect(page.locator(".registration-card").getByRole("alert")).toHaveText("Otwarcie musi nastąpić przed zamknięciem.");
   expect(bodies).toHaveLength(0);
 
   await page.getByLabel("Data i godzina zamknięcia").fill("2031-05-11T02:30");
@@ -344,4 +344,33 @@ test("administrator reorders questions by dragging a row", async ({ page }) => {
   await expect(page.getByText("Kolejność pytań została zapisana.")).toBeVisible();
   expect(savedOrder).toEqual(["c", "a", "b"]);
   await expect(page.locator(".question-row-toggle")).toHaveText(["Pytanie c", "Pytanie a", "Pytanie b"]);
+});
+
+test("administrator writes guidance for the PDF report", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({
+    json: { account: { id: "a1", identifier: "admin@example.test", role: "administrator" }, next: { status: "completed", total_pages: 1 } },
+  }));
+  await page.route("**/api/admin/participants", async (route) => route.fulfill({ json: { participants: [] } }));
+  await page.route("**/api/admin/registration", async (route) => route.fulfill({ json: { enabled: true, open: true, open_from: null, open_until: null } }));
+  let saved: Record<string, unknown> | null = null;
+  await page.route("**/api/admin/report-settings", async (route) => {
+    if (route.request().method() === "PUT") {
+      saved = route.request().postDataJSON();
+      await route.fulfill({ json: { ...saved, updated_at: "now" } });
+      return;
+    }
+    await route.fulfill({ json: { instructions: "", include_text_answers: false, include_raw_data: true, updated_at: null } });
+  });
+  await page.goto("/panel");
+  await page.getByRole("button", { name: "Konfiguracja" }).click();
+  await page.getByRole("button", { name: "Wstaw przykład" }).click();
+  await expect(page.getByLabel("Instrukcje dla modelu")).toHaveValue(/Skup się na/);
+  await page.getByLabel("Instrukcje dla modelu").fill("Skup się na menu.");
+  await page.getByLabel(/Przekaż modelowi odpowiedzi tekstowe/).check();
+  await page.getByLabel(/Dołącz załącznik/).uncheck();
+  await page.getByRole("button", { name: "Zapisz ustawienia raportu" }).click();
+  await expect(page.getByText("Ustawienia raportu zostały zapisane.")).toBeVisible();
+  expect(saved).toEqual({ instructions: "Skup się na menu.", include_text_answers: true, include_raw_data: false });
 });

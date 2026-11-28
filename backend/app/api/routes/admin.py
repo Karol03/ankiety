@@ -13,10 +13,12 @@ from app.schemas.participants import (
 from app.schemas.registration import AdminRegistrationResponse, RegistrationUpdateRequest
 from app.schemas.statistics import (
     PresentationResponse,
+    ReportSettings,
+    ReportSettingsResponse,
     StatisticsSnapshotResponse,
 )
 from app.schemas.survey import AdminPageResponse
-from app.services import registration_service
+from app.services import registration_service, report_settings_service
 from app.services.question_script_service import script_environment
 from app.services.admin_service import (
     create_question,
@@ -173,6 +175,22 @@ def delete_question_route(question_id: str, session: dict = Depends(current_sess
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/report-settings", response_model=ReportSettingsResponse)
+def report_settings(session: dict = Depends(current_session)) -> dict:
+    require_admin(session)
+    return report_settings_service.get_settings()
+
+
+@router.put("/report-settings", response_model=ReportSettingsResponse)
+def update_report_settings(data: ReportSettings, session: dict = Depends(current_session)) -> dict:
+    require_admin(session)
+    require_csrf(session)
+    try:
+        return report_settings_service.save_settings(data.instructions, data.include_text_answers, data.include_raw_data)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/statistics", response_model=StatisticsSnapshotResponse)

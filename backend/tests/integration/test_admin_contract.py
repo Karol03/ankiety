@@ -256,3 +256,18 @@ def test_question_without_page_goes_to_first_page_and_keeps_placement_on_update(
     assert updated.json()["page_id"] == "page-1"
     assert updated.json()["position"] == 2
     assert [q["prompt"] for q in client.get("/api/admin/questions").json()] == ["Name", "Renamed"]
+
+
+def test_admin_saves_report_settings(client):
+    assert client.get("/api/admin/report-settings").status_code in (401, 403)
+    headers = _admin_csrf(client)
+    assert client.get("/api/admin/report-settings").json() == {
+        "instructions": "", "include_text_answers": False, "include_raw_data": True, "updated_at": None,
+    }
+    body = {"instructions": "  Skup się na menu i atmosferze.  ", "include_text_answers": True, "include_raw_data": False}
+    assert client.put("/api/admin/report-settings", json=body).status_code == 403
+    saved = client.put("/api/admin/report-settings", json=body, headers=headers).json()
+    assert saved["instructions"] == "Skup się na menu i atmosferze."
+    assert saved["include_text_answers"] is True and saved["include_raw_data"] is False and saved["updated_at"]
+    too_long = client.put("/api/admin/report-settings", json={**body, "instructions": "x" * 8001}, headers=headers)
+    assert too_long.status_code == 422
