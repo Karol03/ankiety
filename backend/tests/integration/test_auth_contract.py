@@ -86,7 +86,7 @@ def test_registration_closed_blocks_signup_but_not_login(client):
     _set_registration(client, enabled=False)
 
     status = client.get("/api/auth/registration-status").json()
-    assert status["open"] is False and status["message"] == "Nie chcemy Cię tutaj. Proszę, nawet nie próbuj.."
+    assert status["open"] is False and status["message"] == "Rejestracja zostanie włączona niebawem. Zostańcie z nami!"
 
     blocked = _register(client, "new@test.local")
     assert blocked.status_code == 403

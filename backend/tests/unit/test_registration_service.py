@@ -16,7 +16,7 @@ def test_default_open_and_disable(tmp_path, monkeypatch):
     conn = _conn(tmp_path, monkeypatch)
     assert svc.get_state(conn, NOW) == {"enabled": True, "open": True, "open_from": None, "open_until": None}
     assert svc.set_state(conn, False, None, NOW)["open"] is False
-    assert svc.REGISTRATION_CLOSED_MESSAGE == "Nie chcemy Cię tutaj. Proszę, nawet nie próbuj.."
+    assert svc.REGISTRATION_CLOSED_MESSAGE == "Rejestracja zostanie włączona niebawem. Zostańcie z nami!"
 
 
 def test_duration_expiry_and_reenable(tmp_path, monkeypatch):

@@ -87,7 +87,7 @@ test("participant sees authentication errors", async ({ page }) => {
 });
 
 test("closed registration shows the message only after pressing Utwórz konto", async ({ page }) => {
-  const message = "Nie chcemy Cię tutaj. Proszę, nawet nie próbuj..";
+  const message = "Rejestracja zostanie włączona niebawem. Zostańcie z nami!";
   await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
   await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Uwierzytelnienie jest wymagane" } }));
   await page.route("**/api/auth/registration-status", async (route) => route.fulfill({ json: { open: false, open_until: null, message } }));
@@ -102,7 +102,7 @@ test("closed registration shows the message only after pressing Utwórz konto", 
 });
 
 test("form loaded while open shows the closed message when submit is refused", async ({ page }) => {
-  const message = "Nie chcemy Cię tutaj. Proszę, nawet nie próbuj..";
+  const message = "Rejestracja zostanie włączona niebawem. Zostańcie z nami!";
   await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
   await page.route("**/api/auth/me", async (route) => route.fulfill({ status: 401, json: { message: "Uwierzytelnienie jest wymagane" } }));
   await page.route("**/api/auth/registration-status", async (route) => route.fulfill({ json: { open: true, open_until: null, message: null } }));

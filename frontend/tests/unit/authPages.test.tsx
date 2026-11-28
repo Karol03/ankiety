@@ -26,12 +26,12 @@ describe("authentication scope", () => {
 });
 
 describe("registration closed state", () => {
-  const message = "Nie chcemy Cię tutaj. Proszę, nawet nie próbuj..";
+  const message = "Rejestracja zostanie włączona niebawem. Zostańcie z nami!";
 
   it("disables registration and shows the message on the register page", () => {
     const html = renderToStaticMarkup(<RegisterPage onRegister={async () => undefined} onBack={() => undefined} closedMessage={message} />);
     expect(html).toContain('role="alert"');
-    expect(html).toContain("Nie chcemy Cię tutaj. Proszę, nawet nie próbuj..");
+    expect(html).toContain("Rejestracja zostanie włączona niebawem. Zostańcie z nami!");
     expect(html).toMatch(/<button[^>]*disabled[^>]*>Utwórz konto<\/button>/);
   });
 
