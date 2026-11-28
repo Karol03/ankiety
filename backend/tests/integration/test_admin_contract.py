@@ -269,5 +269,7 @@ def test_admin_saves_report_settings(client):
     saved = client.put("/api/admin/report-settings", json=body, headers=headers).json()
     assert saved["instructions"] == "Skup się na menu i atmosferze."
     assert saved["include_text_answers"] is True and saved["include_raw_data"] is False and saved["updated_at"]
-    too_long = client.put("/api/admin/report-settings", json={**body, "instructions": "x" * 8001}, headers=headers)
+    at_limit = client.put("/api/admin/report-settings", json={**body, "instructions": "x" * 15000}, headers=headers)
+    assert at_limit.status_code == 200
+    too_long = client.put("/api/admin/report-settings", json={**body, "instructions": "x" * 15001}, headers=headers)
     assert too_long.status_code == 422

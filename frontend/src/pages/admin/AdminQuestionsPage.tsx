@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { api } from "../../services/apiClient";
+import { api, apiBlob } from "../../services/apiClient";
 import type { AdminQuestion, AdminResponseFormat } from "../../types/api";
 import { numberFormatPayload } from "../../components/survey/responseFormats";
 import { parseListChooseFile } from "../../components/admin/listImport";
@@ -49,6 +49,7 @@ export default function AdminQuestionsPage() {
   const [required, setRequired] = useState(true);
   const [script, setScript] = useState("");
   const [searchable, setSearchable] = useState(true);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
   const [formError, setFormError] = useState("");
   const [message, setMessage] = useState("");
@@ -366,13 +367,36 @@ export default function AdminQuestionsPage() {
     </div>
   </form>;
 
+  async function exportQuestions() {
+    setExporting(true); setError("");
+    try {
+      // A ZIP with one Markdown file per question (at most 20 answers each).
+      const blob = await apiBlob("/admin/questions/export");
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `pytania-${new Date().toISOString().slice(0, 10)}.zip`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return <main className="card questions-admin">
     <div className="section-heading">
       <div>
         <h1>Pytania</h1>
         <p className="questions-admin-count">{loading ? "Wczytywanie…" : `Liczba pytań: ${questions.length}`}</p>
       </div>
-      <button type="button" className="button button-primary" onClick={openNewQuestion} disabled={isNew}>Nowe pytanie</button>
+      <div className="questions-admin-actions">
+        <button type="button" className="button button-secondary" onClick={exportQuestions} disabled={exporting || loading || questions.length === 0}>
+          {exporting ? "Eksportowanie…" : "Eksportuj (Markdown)"}
+        </button>
+        <button type="button" className="button button-primary" onClick={openNewQuestion} disabled={isNew}>Nowe pytanie</button>
+      </div>
     </div>
 
     {message && <p className="status" role="status">{message}</p>}

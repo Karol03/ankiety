@@ -8,7 +8,7 @@ type ReportSettings = {
   updated_at?: string | null;
 };
 
-const MAX_LENGTH = 8000;
+const MAX_LENGTH = 15000;
 
 const EXAMPLE = `Cel: raport dla organizatorów po kolacji degustacyjnej.
 Skup się na: ocenie menu i obsługi, atmosferze, tym co goście chcieliby zmienić.

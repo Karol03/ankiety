@@ -22,7 +22,7 @@ class PresentationResponse(BaseModel):
 
 
 class ReportSettings(BaseModel):
-    instructions: str = Field(default="", max_length=8000)
+    instructions: str = Field(default="", max_length=15000)
     include_text_answers: bool = False
     include_raw_data: bool = True
 

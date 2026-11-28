@@ -7,7 +7,7 @@ from typing import Any
 
 from app.db.connection import get_connection, transaction
 
-MAX_INSTRUCTIONS_LENGTH = 8000
+MAX_INSTRUCTIONS_LENGTH = 15000
 
 DEFAULTS: dict[str, Any] = {"instructions": "", "include_text_answers": False, "include_raw_data": True}
 
@@ -30,7 +30,7 @@ def get_settings() -> dict[str, Any]:
 def save_settings(instructions: str, include_text_answers: bool, include_raw_data: bool) -> dict[str, Any]:
     instructions = instructions.strip()
     if len(instructions) > MAX_INSTRUCTIONS_LENGTH:
-        raise ValueError("Report instructions must be at most 8,000 characters")
+        raise ValueError("Report instructions must be at most 15,000 characters")
     with transaction(immediate=True) as db:
         db.execute(
             """INSERT INTO report_settings (id, instructions, include_text_answers, include_raw_data, updated_at)

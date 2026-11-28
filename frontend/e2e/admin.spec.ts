@@ -374,3 +374,24 @@ test("administrator writes guidance for the PDF report", async ({ page }) => {
   await expect(page.getByText("Ustawienia raportu zostały zapisane.")).toBeVisible();
   expect(saved).toEqual({ instructions: "Skup się na menu.", include_text_answers: true, include_raw_data: false });
 });
+
+test("administrator can export questions and answers as Markdown", async ({ page }) => {
+  await page.route("**/api/auth/csrf", async (route) => route.fulfill({ json: { csrf_token: "auth-token" } }));
+  await page.route("**/api/auth/me", async (route) => route.fulfill({
+    json: { account: { id: "a1", identifier: "admin@centrum-koordynacji.pl", role: "administrator" }, next: { status: "completed", total_pages: 1 } },
+  }));
+  await page.route("**/api/admin/pages", async (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/admin/questions", async (route) => route.fulfill({
+    json: [{ id: "q1", page_id: "page-1", position: 1, prompt: "Jak minął wieczór?", response_format: { kind: "text", max_length: 2000 }, required: true, revision: 1, script: null }],
+  }));
+  await page.route("**/api/admin/questions/export", async (route) => route.fulfill({
+    body: Buffer.from("PK\u0005\u0006" + "\u0000".repeat(18), "binary"),
+    contentType: "application/zip",
+  }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Otwórz administrację" }).click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Eksportuj (Markdown)" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^pytania-\d{4}-\d{2}-\d{2}\.zip$/);
+});

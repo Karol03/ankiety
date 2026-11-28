@@ -44,7 +44,7 @@ describe("registration closed state", () => {
   it("keeps the register link and shows the message on the login page after a closed attempt", () => {
     const closed = renderToStaticMarkup(<LoginPage onLogin={async () => undefined} onRegister={() => undefined} registrationClosedMessage={message} />);
     expect(closed).toContain("Utwórz konto");
-    expect(closed).toContain("nawet nie próbuj..");
+    expect(closed).toContain("Zostańcie z nami!");
     const open = renderToStaticMarkup(<LoginPage onLogin={async () => undefined} onRegister={() => undefined} />);
     expect(open).toContain("Utwórz konto");
   });

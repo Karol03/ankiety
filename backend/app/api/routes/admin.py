@@ -19,6 +19,7 @@ from app.schemas.statistics import (
 )
 from app.schemas.survey import AdminPageResponse
 from app.services import registration_service, report_settings_service
+from app.services.question_export_service import build_export
 from app.services.question_script_service import script_environment
 from app.services.admin_service import (
     create_question,
@@ -136,6 +137,20 @@ def question(data: QuestionCreate, session: dict = Depends(current_session)) -> 
         return create_question(data.model_dump())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/questions/export")
+def export_questions(session: dict = Depends(current_session)) -> Response:
+    require_admin(session)
+    content, filename = build_export()
+    return Response(
+        content=content,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @router.get("/scripts/environment")
